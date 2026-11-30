@@ -13,7 +13,25 @@ export interface CardRecord {
   brn: string | null;
   phone: string | null;
   email: string | null;
+  /** The profile's Employment › Office, as the portal names it ("Marina Plaza Office"). Null = not set. */
+  office: string | null;
 }
+
+/** Demo: the portal's office names, handed out round the list. */
+const DEMO_OFFICES = [
+  "Marina Plaza Office",
+  "Dubai Hills Office",
+  "Business Bay Office",
+  "Trade Center Office",
+  "Marina Plaza Office",
+  "Property Management Office",
+  "Dubai Hills Office",
+  "Premier Finance Office",
+  "Business Bay Office",
+  "Precision Inspection Office",
+  "Prism Office",
+  "PVH Office",
+];
 
 /** Only agents carry a BRN. */
 const HAS_BRN = /consultant|specialist|leasing|sales/i;
@@ -27,5 +45,6 @@ export function cardRecord(e: Employee): CardRecord {
     brn: HAS_BRN.test(e.designation) ? String(40000 + n * 1373).slice(0, 5) : null,
     phone: `+971 5${n % 6} ${String(100 + ((n * 37) % 900))} ${String(1000 + ((n * 4241) % 9000))}`,
     email: `${slug[0]}.${slug[slug.length - 1]}@providentestate.com`,
+    office: DEMO_OFFICES[(n - 1) % DEMO_OFFICES.length],
   };
 }

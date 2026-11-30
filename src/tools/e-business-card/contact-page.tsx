@@ -10,7 +10,8 @@
 import { useState, type ReactNode } from "react";
 import { BadgeCheck, Briefcase, Check, Globe, Mail, MapPin, MessageCircle, Phone, Share2, UserPlus } from "lucide-react";
 import { siFacebook, siInstagram, siTelegram, siWhatsapp, siX, siYoutube } from "simple-icons";
-import { COMPANY, MAP_URL, OFFICE, SOCIALS, WEBSITE, digits, type Contact } from "./contact";
+import { COMPANY, SOCIALS, WEBSITE, digits, type Contact } from "./contact";
+import { DEFAULT_OFFICE, officeById } from "./offices";
 import { saveContact } from "./vcard";
 
 const BRAND: Record<string, { path: string } | undefined> = { instagram: siInstagram, facebook: siFacebook, youtube: siYoutube, x: siX, telegram: siTelegram };
@@ -18,6 +19,7 @@ const BRAND: Record<string, { path: string } | undefined> = { instagram: siInsta
 export function ContactPage({ c }: { c: Contact }) {
   const tel = digits(c.phone);
   const wa = tel.replace(/^\+/, "");
+  const office = officeById(c.office) ?? DEFAULT_OFFICE;
   const [saving, setSaving] = useState(false);
   const [shared, setShared] = useState(false);
 
@@ -65,7 +67,7 @@ export function ContactPage({ c }: { c: Contact }) {
             {tel && <Action href={`tel:${tel}`} icon={<Phone />} label="Call" />}
             {wa && <Action href={`https://wa.me/${wa}`} icon={<MessageCircle />} label="WhatsApp" />}
             {c.email && <Action href={`mailto:${c.email}`} icon={<Mail />} label="Email" />}
-            <Action href={MAP_URL} icon={<MapPin />} label="Directions" />
+            <Action href={office.map} icon={<MapPin />} label="Directions" />
           </nav>
         </header>
 
@@ -79,13 +81,16 @@ export function ContactPage({ c }: { c: Contact }) {
             icon={<MapPin />}
             value={
               <>
-                {OFFICE.street}
-                <br />
-                {OFFICE.city}, {OFFICE.country}
+                <span className="block">{office.name}</span>
+                <span className="mt-0.5 block text-sm text-[#5b6472]">
+                  {office.street}
+                  <br />
+                  {office.area}, {office.city}, {office.country}
+                </span>
               </>
             }
             label={
-              <a href={MAP_URL} target="_blank" rel="noopener noreferrer" className="text-xs font-medium uppercase tracking-[0.14em] text-[#b0905b]">
+              <a href={office.map} target="_blank" rel="noopener noreferrer" className="text-xs font-medium uppercase tracking-[0.14em] text-[#b0905b]">
                 Show on map
               </a>
             }

@@ -27,12 +27,18 @@ skyline `public/tools/e-business-card/cover.jpg` fading into the navy; HR can up
 - **Contact page** — what a client sees after scanning, like the portal's: `/card/<employee id>`
   (`src/app/card/[id]/page.tsx`, public, outside the app shell; `contact-page.tsx`). Navy hero with the
   skyline, brass-ringed photo, name, title, BRN; Call / WhatsApp / Email / Directions; mobile, email,
-  company, office (Business Park 4, Dubai Hills Estate) with Show on map, website; Provident's social
+  company, **office** with Show on map, website; Provident's social
   channels (as linked from providentestate.com, `contact.ts`; glyphs from `simple-icons`, LinkedIn
   drawn as "in"); and **Save to phone** — a vCard 3.0 with every field and the photo embedded as JPEG
   (`vcard.ts`), which iPhone opens as the "new contact" sheet and Android hands to Contacts.
+- **Office** comes from the profile's Employment › Office field (`CardRecord.office`, e.g. "Marina Plaza Office")
+  and HR can change it on the card. `offices.ts` maps it to one of nine offices — Provident (Marina), Provident
+  (Dubai Hills), Property Management, Precision Inspection, Provident (Business Bay), Provident (Trade Center),
+  Premier Finance, Prism, PVH — each with its street address and Google Maps link. The page prints the name and
+  address (never the link); Directions and Show on map open the link; the vCard's work address is the same.
+  Unknown office → Provident (Dubai Hills).
 - The page reads the person from the employee record; fields HR edited on the card ride along
-  in the URL (`n` name, `t` title, `b` BRN, `m` mobile, `e` email — only what differs from the record,
+  in the URL (`n` name, `t` title, `b` BRN, `m` mobile, `e` email, `o` office id — only what differs from the record,
   so the QR stays coarse). A photo can't fit in a URL, so the page shows the record's profile photo; in
   the CRM `recordContact()` would read the real profile.
 - The look follows the agent "Rented" posts: deep navy, brass (#b0905b) as the hero colour (headshot

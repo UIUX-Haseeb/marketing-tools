@@ -4,7 +4,8 @@
  * base64), so the phone's contact gets the picture too. iPhone opens it in the "new contact" sheet;
  * Android hands it to Contacts.
  */
-import { COMPANY, OFFICE, WEBSITE, digits, type Contact } from "./contact";
+import { COMPANY, WEBSITE, digits, type Contact } from "./contact";
+import { DEFAULT_OFFICE, officeById } from "./offices";
 
 const esc = (v: string) => v.replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\n/g, "\\n");
 
@@ -31,6 +32,7 @@ export async function photoBase64(src: string): Promise<string | null> {
 export function contactVCard(c: Contact, photo: string | null) {
   // first word is the given name, the rest the family name ("Fatima | Al Zahra")
   const [first = "", ...rest] = c.name.trim().split(/\s+/);
+  const o = officeById(c.office) ?? DEFAULT_OFFICE;
   return [
     "BEGIN:VCARD",
     "VERSION:3.0",
@@ -40,7 +42,7 @@ export function contactVCard(c: Contact, photo: string | null) {
     c.title.trim() && `TITLE:${esc(c.title.trim())}`,
     c.phone.trim() && `TEL;TYPE=CELL,VOICE:${digits(c.phone)}`,
     c.email.trim() && `EMAIL;TYPE=INTERNET,WORK:${esc(c.email.trim())}`,
-    `ADR;TYPE=WORK:;;${esc(OFFICE.street)};${esc(OFFICE.city)};;;${esc(OFFICE.country)}`,
+    `ADR;TYPE=WORK:;${esc(o.name)};${esc(`${o.street}, ${o.area}`)};${esc(o.city)};;;${esc(o.country)}`,
     `URL:${WEBSITE}`,
     c.brn.trim() && `NOTE:${esc(`BRN ${c.brn.trim()}`)}`,
     photo && fold(`PHOTO;ENCODING=b;TYPE=JPEG:${photo}`),

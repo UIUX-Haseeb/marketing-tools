@@ -7,6 +7,7 @@
  */
 import { EMPLOYEES } from "@/lib/demo/employees";
 import { cardRecord } from "@/tools/_shared/card-record";
+import { DEFAULT_OFFICE, officeFromPortal } from "./offices";
 
 export interface Contact {
   /** Employee id, or "card" for a card made for nobody on the list. */
@@ -16,14 +17,14 @@ export interface Contact {
   brn: string;
   phone: string;
   email: string;
+  /** Office id from offices.ts (the profile's Employment › Office). */
+  office: string;
   /** Profile photo (path or data URL); "" = none. */
   photo: string;
 }
 
 export const COMPANY = "Provident Real Estate";
-export const OFFICE = { street: "Business Park 4 Building, Dubai Hills Estate", city: "Dubai", country: "United Arab Emirates" };
 export const WEBSITE = "https://www.providentestate.com";
-export const MAP_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("Provident Real Estate, Business Park 4, Dubai Hills Estate, Dubai")}`;
 
 /** Provident's own channels, as linked from providentestate.com. */
 export const SOCIALS = [
@@ -35,7 +36,7 @@ export const SOCIALS = [
   { id: "telegram", label: "Telegram", url: "https://t.me/dubaipropertynews" },
 ] as const;
 
-const KEYS = { name: "n", title: "t", brn: "b", phone: "m", email: "e" } as const;
+const KEYS = { name: "n", title: "t", brn: "b", phone: "m", email: "e", office: "o" } as const;
 type Field = keyof typeof KEYS;
 const FIELDS = Object.keys(KEYS) as Field[];
 
@@ -46,7 +47,7 @@ export function recordContact(id: string): Contact | null {
   const e = EMPLOYEES.find((x) => x.id === id);
   if (!e) return null;
   const r = cardRecord(e);
-  return { id, name: r.fullName, title: r.position ?? "", brn: r.brn ?? "", phone: r.phone ?? "", email: r.email ?? "", photo: e.photoUrl ?? "" };
+  return { id, name: r.fullName, title: r.position ?? "", brn: r.brn ?? "", phone: r.phone ?? "", email: r.email ?? "", office: (officeFromPortal(r.office) ?? DEFAULT_OFFICE).id, photo: e.photoUrl ?? "" };
 }
 
 /** /card/<id>?… — the record's id plus only the fields the agent changed. */
@@ -63,11 +64,12 @@ export function contactPath(c: Contact): string {
 
 /** The page's contact: the record, with the URL's edits on top. Null when there's nobody to show. */
 export function contactFromParams(id: string, params: Record<string, string | string[] | undefined>): Contact | null {
-  const base = recordContact(id) ?? { id: "card", name: "", title: "", brn: "", phone: "", email: "", photo: "" };
+  const base = recordContact(id) ?? { id: "card", name: "", title: "", brn: "", phone: "", email: "", office: DEFAULT_OFFICE.id, photo: "" };
   const c = { ...base };
   for (const f of FIELDS) {
     const v = params[KEYS[f]];
     if (typeof v === "string") c[f] = v.slice(0, 120);
   }
+  c.office = (officeFromPortal(c.office) ?? DEFAULT_OFFICE).id;
   return c.name.trim() ? c : null;
 }

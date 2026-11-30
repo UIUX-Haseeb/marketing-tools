@@ -23,6 +23,8 @@ import { PersonPicker } from "@/tools/_shared/person-picker";
 import { CARD_H, CARD_LOGOS, CARD_W, DEFAULT_COVER, PHOTO_AT_START, ScaledCard, shotRect, type CardLogo, type ECardData, type PhotoAt } from "./artwork";
 import { cardBlob, download, photoDataUrl } from "./export";
 import { contactPath } from "./contact";
+import { DEFAULT_OFFICE, OFFICES, officeFromPortal } from "./offices";
+import { Select } from "@/components/ui/select";
 
 interface Fields {
   name: string;
@@ -30,6 +32,7 @@ interface Fields {
   brn: string;
   phone: string;
   email: string;
+  office: string;
   photo: string;
 }
 
@@ -39,9 +42,9 @@ const noop = () => () => {};
 
 function fieldsFor(id: string | null): Fields {
   const e = EMPLOYEES.find((x) => x.id === id);
-  if (!e) return { name: "", title: "", brn: "", phone: "", email: "", photo: "" };
+  if (!e) return { name: "", title: "", brn: "", phone: "", email: "", office: DEFAULT_OFFICE.id, photo: "" };
   const r = cardRecord(e);
-  return { name: r.fullName, title: r.position ?? "", brn: r.brn ?? "", phone: r.phone ?? "", email: r.email ?? "", photo: e.photoUrl ?? "" };
+  return { name: r.fullName, title: r.position ?? "", brn: r.brn ?? "", phone: r.phone ?? "", email: r.email ?? "", office: (officeFromPortal(r.office) ?? DEFAULT_OFFICE).id, photo: e.photoUrl ?? "" };
 }
 
 export function ECardTool() {
@@ -136,6 +139,15 @@ export function ECardTool() {
             </Field>
             <Field id="ec-email" label="Email">
               <Input id="ec-email" type="email" value={f.email} onChange={(e) => set({ email: e.target.value })} />
+            </Field>
+            <Field id="ec-office" label="Office">
+              <Select id="ec-office" value={f.office} onChange={(e) => set({ office: e.target.value })}>
+                {OFFICES.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </Select>
             </Field>
           </div>
 
