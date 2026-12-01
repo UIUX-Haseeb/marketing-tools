@@ -28,6 +28,7 @@ export const CARD_LOGOS = [
   { id: "pvh", label: "PVH", src: "pvh-white.svg", ratio: 876.5 / 415 },
   { id: "property-management", label: "Property Management", src: "property-management-white.svg", ratio: 121 / 38 },
   { id: "premier-finance", label: "Premier Finance", src: "premier-finance-white.svg", ratio: 119 / 40 },
+  { id: "prism", label: "Prism", src: "prism-white.png", ratio: 1500 / 1032 },
 ] as const;
 export type CardLogo = (typeof CARD_LOGOS)[number]["id"];
 
