@@ -28,7 +28,8 @@ export const CARD_LOGOS = [
   { id: "pvh", label: "PVH", src: "pvh-white.svg", ratio: 876.5 / 415 },
   { id: "property-management", label: "Property Management", src: "property-management-white.svg", ratio: 121 / 38 },
   { id: "premier-finance", label: "Premier Finance", src: "premier-finance-white.svg", ratio: 119 / 40 },
-  { id: "prism", label: "Prism", src: "prism-white.png", ratio: 1500 / 1032 },
+  // a thin, tall script — drawn in a taller box (220 high, still 30 px clear of the headshot ring at 330)
+  { id: "prism", label: "Prism", src: "prism-white.png", ratio: 1500 / 1032, h: 220 },
 ] as const;
 export type CardLogo = (typeof CARD_LOGOS)[number]["id"];
 
@@ -36,7 +37,8 @@ const LOGO_BOX = { w: 360, h: 110, cy: 190 };
 
 function logoRect(id: CardLogo) {
   const logo = CARD_LOGOS.find((l) => l.id === id) ?? CARD_LOGOS[0];
-  const w = Math.min(LOGO_BOX.w, LOGO_BOX.h * logo.ratio);
+  const boxH = "h" in logo ? logo.h : LOGO_BOX.h;
+  const w = Math.min(LOGO_BOX.w, boxH * logo.ratio);
   const h = w / logo.ratio;
   return { logo, style: { left: (CARD_W - w) / 2, top: LOGO_BOX.cy - h / 2, width: w, height: h } };
 }
