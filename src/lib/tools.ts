@@ -134,6 +134,17 @@ export const TOOLS: ToolDef[] = [
     component: () => import("@/tools/events/flyers"),
   },
 
+  // ── Marketing ─────────────────────────────────────────────────────────
+  {
+    slug: "qr-code-directory",
+    name: "QR Code Directory",
+    description: "Guest QR table tent for PVH holiday homes — your text, photo, QR and icons, as a print-ready A4.",
+    teams: ["MARKETING", "OTHER"],
+    category: "kits",
+    icon: "ScanQrCode",
+    component: () => import("@/tools/qr-code-directory"),
+  },
+
   // ── Everyone ──────────────────────────────────────────────────────────
   {
     slug: "design-request",

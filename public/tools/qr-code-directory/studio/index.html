@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR Code Directory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="spacer"></div>
+    <div class="exports">
+      <button class="btn" id="undoBtn" type="button" title="Undo (Ctrl/Cmd+Z)" disabled><span class="ms">undo</span>Undo</button>
+      <button class="btn" id="redoBtn" type="button" title="Redo (Ctrl/Cmd+Shift+Z)" disabled><span class="ms">redo</span>Redo</button>
+      <span class="sepv"></span>
+      <span class="hint">A4 &middot; 300 DPI</span>
+      <button class="btn" id="exJpg" type="button"><span class="ms">download</span>JPEG</button>
+      <button class="btn" id="exPng" type="button"><span class="ms">download</span>PNG</button>
+      <button class="btn primary" id="exPdf" type="button"><span class="ms">picture_as_pdf</span>PDF</button>
+    </div>
+  </header>
+  <main>
+    <aside aria-label="Editing controls">
+      <section class="sec">
+        <h2>Text</h2>
+        <label class="f"><span class="l">Heading</span><textarea id="tHeading" rows="2"></textarea></label>
+        <label class="f"><span class="l">Sub-heading</span><input type="text" id="tSub"></label>
+        <label class="f"><span class="l">Hotel address</span><textarea id="tAddress" rows="2"></textarea></label>
+        <label class="f"><span class="l">Contact details (optional)</span><input type="text" id="tContact" placeholder="Reception +971 0 000 0000 &middot; stay@hotel.com"></label>
+        <label class="f" style="margin-bottom:0"><span class="l">Footer credit</span><input type="text" id="tCredit"></label>
+      </section>
+
+      <section class="sec">
+        <h2>Background image</h2>
+        <div class="thumb"><div class="sw"><img id="bgThumb" alt="Current background"></div>
+          <div class="row">
+            <button class="btn sm" id="bgUp" type="button"><span class="ms">upload</span>Upload</button>
+            <button class="btn sm" id="bgReset" type="button"><span class="ms">restart_alt</span>Default</button>
+          </div></div>
+        <input class="vh" type="file" id="bgFile" accept="image/*" tabindex="-1" aria-label="Upload background image">
+        <div class="range"><label for="bgZoom">Zoom</label><input type="range" id="bgZoom" min="100" max="300" step="1"><output id="bgZoomO"></output></div>
+        <div class="range"><label for="bgX">Left / right</label><input type="range" id="bgX" min="0" max="100" step="1"><output id="bgXO"></output></div>
+        <div class="range"><label for="bgY">Up / down</label><input type="range" id="bgY" min="0" max="100" step="1"><output id="bgYO"></output></div>
+        <div class="range"><label for="bgOv">Navy overlay</label><input type="range" id="bgOv" min="0" max="140" step="1"><output id="bgOvO"></output></div>
+        <p class="note">Use a landscape photo, at least 2000 px wide for a sharp print. A darker overlay keeps the white heading readable on bright photos.</p>
+        <p class="note warn" id="bgWarn" hidden></p>
+      </section>
+
+      <section class="sec">
+        <h2>QR code</h2>
+        <div class="thumb"><div class="sw"><img id="qrThumb" alt="Current QR code"></div>
+          <div class="row">
+            <button class="btn sm" id="qrUp" type="button"><span class="ms">upload</span>Upload</button>
+            <button class="btn sm" id="qrReset" type="button"><span class="ms">restart_alt</span>Default</button>
+          </div></div>
+        <input class="vh" type="file" id="qrFile" accept="image/*" tabindex="-1" aria-label="Upload QR code image">
+        <p class="note">Upload a square QR image with dark modules on a light background (PNG or SVG is best, at least 600 px). Always scan a printed test copy before a full run.</p>
+        <p class="note warn" id="qrWarn" hidden></p>
+      </section>
+
+      <section class="sec">
+        <h2>Icons <span id="iconCount" style="letter-spacing:0;text-transform:none;font-weight:300"></span></h2>
+        <label class="check" style="margin-top:0"><input type="checkbox" id="showIcons"><span>Show the icon area. Turn it off to hide all icons and their text; the QR code then moves to the centre and grows slightly.</span></label>
+        <div id="iconBody">
+        <div class="icons" id="iconList"></div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn sm" id="addIcon" type="button"><span class="ms">add</span>Add icon</button>
+        </div>
+        <div class="range"><label for="icW">Line weight</label><input type="range" id="icW" min="100" max="500" step="50"><output id="icWO"></output></div>
+        <p class="note">Four to eight icons. The grid resizes itself as you add more, so the layout stays balanced.</p>
+        </div>
+      </section>
+
+      <section class="sec" style="border-bottom:0">
+        <h2>Design</h2>
+        <button class="btn sm" id="resetAll" type="button"><span class="ms">restart_alt</span>Reset everything</button>
+      </section>
+    </aside>
+    <div class="stage" id="stage">
+      <div class="sheet" id="sheet"><canvas id="preview" width="1588" height="2246" aria-label="Live A4 preview of the table tent"></canvas><div class="loading" id="loading">Loading fonts&hellip;</div></div>
+    </div>
+  </main>
+</div>
+
+<div class="scrim" id="scrim">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <header><h3 id="mTitle">Choose an icon</h3><button class="iconbtn" id="mClose" type="button" aria-label="Close"><span class="ms">close</span></button></header>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tabM" aria-selected="true" type="button">Google Material icons</button>
+      <button class="tab" role="tab" id="tabU" aria-selected="false" type="button">Upload your own</button>
+    </div>
+    <div class="pane" id="paneM">
+      <div class="search"><span class="ms">search</span><input type="text" id="iq" placeholder="Search icons, for example spa, pool, parking, wifi" autocomplete="off" aria-label="Search icons"></div>
+      <div class="grid" id="igrid"></div>
+      <div class="more"><button class="btn sm" id="imore" type="button" hidden>Show more</button></div>
+    </div>
+    <div class="pane" id="paneU" hidden>
+      <div class="drop">
+        <span class="ms" style="font-size:40px;color:var(--muted)">upload_file</span>
+        <p>SVG or PNG with a transparent background works best.</p>
+        <button class="btn" id="icUp" type="button">Choose a file</button>
+        <input class="vh" type="file" id="icFile" accept="image/svg+xml,image/png,image/jpeg,image/webp" tabindex="-1" aria-label="Upload icon file">
+      </div>
+      <label class="check"><input type="checkbox" id="icTint" checked><span>Recolour to PVH navy, so a single-colour icon matches the others. Untick to keep the icon&rsquo;s own colours.</span></label>
+      <div class="up-prev" id="upPrev" hidden>
+        <div class="tilebig"><canvas id="upCanvas" width="168" height="168"></canvas></div>
+        <button class="btn primary" id="icUse" type="button">Use this icon</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/assets.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
