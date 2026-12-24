@@ -55,7 +55,7 @@ Shared engine in `src/tools/_shared/`, ported 1:1 from the original General Post
 
 - **Birthday** — month view over the employee list, live-rendered cards, per-post Adjust/Download, Export all as ZIP, "Create new" manual form for people not in the list. Portrait or Landscape format.
 - **New Baby** — It's a Boy / It's a Girl, name only.
-- **Just Sold / Just Listed / Just Rented / For Sale** — property photo, bedrooms/bathrooms/sqft (Just Listed and For Sale), property type, location, price, agent (prefilled, editable); the DLD permit QR is preloaded (`public/tools/_shared/permit-qr.png`). Classic/Minimal design and Post/Story format pickers on each. All four in `src/tools/listing/`; For Sale is Just Listed's layout with its own headline.
+- **Just Sold / Just Listed / Just Rented / For Sale** — property photo, bedrooms/bathrooms/sqft (bathrooms and sqft optional on Just Sold and Just Rented), property type, location, price, agent (prefilled, editable); the DLD permit QR is preloaded (`public/tools/_shared/permit-qr.png`). Seven designs (Plain, Between, Glass, Paper Frame, Paper Sheet, Price First, Slim Glass) and Post 4:5 / Story 9:16 pickers on each. All four in `src/tools/listing/`.
 
 ## Events
 

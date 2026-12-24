@@ -17,7 +17,7 @@ import { EMPLOYEES } from "@/lib/demo/employees";
 import { ensurePostFont, isPostFontReady } from "@/tools/_shared/font";
 import { IDENTITY_TRANSFORM, type Drawable, type PhotoTransform } from "@/tools/_shared/render";
 import { usePermitQr } from "@/tools/_shared/permit-qr";
-import { canvasSize, coverRect, headshotBoxFor, HEADLINES, LISTING_DESIGNS, LISTING_FORMATS, LISTING_LIMITS, photoBoxFor, renderListing, usesChips, type ListingDesign, type ListingFormat, type ListingVariant } from "./listing";
+import { canvasSize, coverRect, headshotBoxFor, HEADLINES, LISTING_DESIGNS, LISTING_FORMATS, LISTING_LIMITS, photoBoxFor, renderListing, requiresFullSpecs, type ListingDesign, type ListingFormat, type ListingVariant } from "./listing";
 import { downloadBlob, encodeCanvas, formatBytes, type ExportResult } from "@/tools/_shared/export";
 import { locationOf, picturesOf, PRIMARY_PROJECTS, unitsOf } from "./primary";
 import { ProjectPicker } from "./project-picker";
@@ -26,7 +26,7 @@ import { Counter, PhotoDropzone } from "@/tools/_shared/ui";
 
 const MANUAL = "__manual__";
 
-/** Design picker — one shared field set, two layouts. */
+/** Design picker — one shared field set, seven layouts. */
 function DesignPicker({ value, onChange }: { value: ListingDesign; onChange: (v: ListingDesign) => void }) {
   return (
     <div className="space-y-2">
@@ -96,9 +96,9 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
   }, []);
 
   const isRented = variant === "just-rented";
-  const showBedBathSqft = usesChips(variant);
+  const fullSpecs = requiresFullSpecs(variant);
 
-  const [design, setDesign] = useState<ListingDesign>("classic");
+  const [design, setDesign] = useState<ListingDesign>("plain");
   const [format, setFormat] = useState<ListingFormat>("post");
   const [photo, setPhoto] = useState<Drawable | null>(null);
   const [photoT, setPhotoT] = useState<PhotoTransform>(IDENTITY_TRANSFORM);
@@ -108,7 +108,6 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
   const [propertyType, setPropertyType] = useState("");
   const [location, setLocation] = useState("");
   const [price, setPrice] = useState("");
-  const [listingLine, setListingLine] = useState("");
   const [agentId, setAgentId] = useState<string>(EMPLOYEES[0]?.id ?? MANUAL);
   const [agentName, setAgentName] = useState(EMPLOYEES[0]?.fullName ?? "");
   const [agentTitle, setAgentTitle] = useState(EMPLOYEES[0]?.designation ?? "");
@@ -203,12 +202,12 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
   }, []);
 
   const input = useMemo(
-    () => ({ variant, design, format, photo, photoTransform: photoT, bedrooms, bathrooms, sqft, propertyType, location, price, listingLine, agentName, agentTitle, headshot, headshotTransform: headshotT, qr, showPlaceholders: true }),
-    [variant, design, format, photo, photoT, bedrooms, bathrooms, sqft, propertyType, location, price, listingLine, agentName, agentTitle, headshot, headshotT, qr],
+    () => ({ variant, design, format, photo, photoTransform: photoT, bedrooms, bathrooms, sqft, propertyType, location, price, agentName, agentTitle, headshot, headshotTransform: headshotT, qr, showPlaceholders: true }),
+    [variant, design, format, photo, photoT, bedrooms, bathrooms, sqft, propertyType, location, price, agentName, agentTitle, headshot, headshotT, qr],
   );
 
   const size = canvasSize(format);
-  const photoBox = photoBoxFor(format);
+  const photoBox = photoBoxFor(design, format);
 
   // Live preview
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -230,7 +229,7 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
     return () => cancelAnimationFrame(frame);
   }, [input, fontReady, size.width, size.height]);
 
-  const headshotBox = headshotBoxFor(variant, design, format);
+  const headshotBox = headshotBoxFor(design, format);
 
   // Drag in the preview: inside the headshot circle moves the headshot, anywhere else moves the property photo.
   const drag = useRef<{ x: number; y: number; target: "photo" | "headshot" } | null>(null);
@@ -250,8 +249,8 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
   if (!photo) problems.push("Upload the property photo.");
   // Primary units can be studios or offices, which have no bedroom count.
   if (!bedrooms.trim() && !isPrimary) problems.push("Add the number of bedrooms.");
-  if (showBedBathSqft && !bathrooms.trim()) problems.push("Add the number of bathrooms.");
-  if (showBedBathSqft && !sqft.trim()) problems.push("Add the area (sq ft).");
+  if (fullSpecs && !bathrooms.trim()) problems.push("Add the number of bathrooms.");
+  if (fullSpecs && !sqft.trim()) problems.push("Add the area (sq ft).");
   if (!propertyType.trim()) problems.push("Add the property type.");
   if (!location.trim()) problems.push("Add the location.");
   if (!price.trim()) problems.push("Add the price.");
@@ -260,7 +259,7 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
   if (!qr) problems.push("Loading the DLD permit QR…");
   const canGenerate = fontReady && problems.length === 0 && !busy;
 
-  const stateKey = JSON.stringify([variant, design, format, !!photo, photoT, bedrooms, bathrooms, sqft, propertyType, location, price, listingLine, agentName, agentTitle, !!headshot, headshotT, !!qr]);
+  const stateKey = JSON.stringify([variant, design, format, !!photo, photoT, bedrooms, bathrooms, sqft, propertyType, location, price, agentName, agentTitle, !!headshot, headshotT, !!qr]);
   const result = exported?.key === stateKey ? exported.result : null;
 
   async function generate() {
@@ -299,7 +298,7 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,26rem)_1fr]">
       <div className="space-y-6">
-        <DesignPicker value={design} onChange={(d) => { setDesign(d); setHeadshotT(IDENTITY_TRANSFORM); }} />
+        <DesignPicker value={design} onChange={(d) => { setDesign(d); setPhotoT(IDENTITY_TRANSFORM); setHeadshotT(IDENTITY_TRANSFORM); }} />
         <FormatPicker value={format} onChange={(f) => { setFormat(f); setPhotoT(IDENTITY_TRANSFORM); setHeadshotT(IDENTITY_TRANSFORM); }} />
 
         {hasSourcePicker && (
@@ -357,7 +356,7 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
           {photo && <SizeRow id="photo-size" transform={photoT} onZoom={(z) => setPhotoT((t) => coverRect(photo, photoBox, { ...t, zoom: z }).clamped)} onReset={() => setPhotoT(IDENTITY_TRANSFORM)} />}
         </div>
 
-        <div className={cn("grid gap-3", showBedBathSqft ? "grid-cols-3" : "grid-cols-1")}>
+        <div className="grid grid-cols-3 gap-3">
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label htmlFor="bedrooms">Bedrooms</Label>
@@ -365,24 +364,20 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
             </div>
             <Input id="bedrooms" value={bedrooms} onChange={(e) => setBedrooms(e.target.value)} placeholder="e.g. 2" inputMode="numeric" />
           </div>
-          {showBedBathSqft && (
-            <>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="bathrooms">Bathrooms</Label>
-                  <Counter value={bathrooms} max={LISTING_LIMITS.bathrooms} />
-                </div>
-                <Input id="bathrooms" value={bathrooms} onChange={(e) => setBathrooms(e.target.value)} placeholder="e.g. 7" inputMode="numeric" />
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="sqft">Sq ft</Label>
-                  <Counter value={sqft} max={LISTING_LIMITS.sqft} />
-                </div>
-                <Input id="sqft" value={sqft} onChange={(e) => setSqft(e.target.value)} placeholder="e.g. 20,298" />
-              </div>
-            </>
-          )}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="bathrooms">Bathrooms</Label>
+              <Counter value={bathrooms} max={LISTING_LIMITS.bathrooms} />
+            </div>
+            <Input id="bathrooms" value={bathrooms} onChange={(e) => setBathrooms(e.target.value)} placeholder={fullSpecs ? "e.g. 3" : "Optional"} inputMode="numeric" />
+          </div>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="sqft">Sq ft</Label>
+              <Counter value={sqft} max={LISTING_LIMITS.sqft} />
+            </div>
+            <Input id="sqft" value={sqft} onChange={(e) => setSqft(e.target.value)} placeholder={fullSpecs ? "e.g. 1,463" : "Optional"} />
+          </div>
         </div>
         <div className="space-y-2">
           <div className="flex items-center justify-between">
@@ -403,17 +398,8 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
             <Label htmlFor="price">Price{isRented && <span className="text-muted-foreground"> · shown with /year</span>}</Label>
             <Counter value={price} max={LISTING_LIMITS.price} />
           </div>
-          <Input id="price" value={price} onChange={(e) => setPrice(e.target.value)} placeholder={isRented ? "e.g. AED 120,000" : "e.g. AED 12 Million"} />
+          <Input id="price" value={price} onChange={(e) => setPrice(e.target.value)} placeholder={isRented ? "e.g. AED 120,000" : "e.g. AED 4,100,000"} />
         </div>
-        {showBedBathSqft && (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="listingLine">Listing line <span className="text-muted-foreground">· optional</span></Label>
-              <Counter value={listingLine} max={LISTING_LIMITS.listingLine} />
-            </div>
-            <Input id="listingLine" value={listingLine} onChange={(e) => setListingLine(e.target.value)} placeholder="e.g. Largest Layout Corner 2BR | Spacious | Pool View" />
-          </div>
-        )}
 
         {/* Agent */}
         <div className="space-y-3 border-t pt-5">

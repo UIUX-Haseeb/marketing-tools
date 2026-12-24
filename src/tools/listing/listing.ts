@@ -1,58 +1,51 @@
 /**
- * LISTING POSTS — "Just Sold" / "Just Listed" / "Just Rented".
- * Three VARIANTS (headline + a couple of composition rules) × two DESIGNS (layout) × two
- * FORMATS (canvas size) — the user picks the design and format, the tool page picks the
- * variant. All share one field set: bedrooms, bathrooms, sqft, property type, location,
- * price, agent, headshot, QR, plus a Just-Listed-only tagline (`listingLine`).
+ * LISTING POSTS — "Just Sold" / "Just Listed" / "Just Rented" / "For Sale".
+ * Four VARIANTS (the headline, and " /year" on Just Rented) × seven DESIGNS × two FORMATS
+ * (4:5 post 1080×1350, 9:16 story 1080×1920). Every variant draws the same fields on the same
+ * layouts; the tool page picks the variant, the user picks the design and format.
  *
- * "classic" — geometry measured from Figma: Images-Vol.02 › "Instagram Story – 22 2"
- * (node 685:60), refined since in "Birthday-template" nodes 228:113 (Just Sold), 228:129
- * (Just Listed) and 222:113 (Just Rented) for "post" (1080×1440), and 265:311 / 265:239 /
- * 265:283 for "story" (1080×1920). A frosted card holds the listing/price/agent block; the
- * property photo is the whole background, drawn in code so the frosted card really blurs
+ * Geometry is read off the approved "Just Listed Downtown Dubai" PDFs (December 2026), which
+ * are vector: text is placed by its BASELINE, sizes and letter-spacing are the designers' own.
+ * Change it deliberately. The property photo is drawn in code, so the glass really blurs
  * whatever photo sits behind it.
  *
- * "minimal" — geometry measured from Figma "Birthday-template" nodes 229:128 (Just Sold v1),
- * 229:159 (Just Listed v1), 229:200 (Just Rented v1) for "post", and 265:373 / 265:210 /
- * 265:344 for "story". No card, no blur: the wordmark and the agent/headshot block sit at
- * one edge, and the headline, tagline, chips, listing line and price sit in a column
- * anchored to the *other* edge, stacked. Post anchors the wordmark/agent block left and the
- * text column right; story flips the whole text column to the same left edge as the
- * wordmark instead (a single left-aligned column reads better on a tall, narrow canvas) — a
- * smaller headshot floats free near the bottom next to the QR tile either way.
- *
- * The PRIMARY LINE is composed from bedrooms + property type + location, never typed as one
- * string:
- *   - Just Sold / Just Rented: "{bedrooms}-Bed {propertyType} in {location}", one line.
- *   - Just Listed: bedrooms moves into its own chip (alongside bathrooms and sqft — three
- *     bordered pills, "2 BED" / "7 BATHROOM" / "20,298 SQFT"), so the line below them is just
- *     "{propertyType} in {location}". Just Listed also gets a free-text tagline
- *     (`listingLine`, e.g. "Largest Layout Corner 2BR | Spacious | Pool View") drawn directly
- *     under the headline — the other two variants don't have it.
- * Just Rented additionally appends " /year" to the price.
+ *   plain        full photo, everything bottom left on a navy fade
+ *   between      headline centred at the top, details bottom left, agent in a glass bar
+ *   glass        one glass card, bed / bath / sq.ft. as three tiles
+ *   paper-frame  paper page, rounded photo, navy text
+ *   paper-sheet  full photo with a paper sheet over its foot
+ *   price-first  centred, the price is the headline
+ *   slim-glass   shorter glass card, details in one row
  */
 import { POST_FONT_STACK } from "@/tools/_shared/font";
 import type { Drawable, PhotoTransform } from "@/tools/_shared/render";
 import { drawableSize } from "@/tools/_shared/render";
+import { DIRHAM, DIRHAM_PATH, WORDMARK_DOT_PATH, WORDMARK_PATH } from "./marks";
 
 export type ListingVariant = "just-sold" | "just-listed" | "just-rented" | "for-sale";
-export type ListingDesign = "classic" | "minimal";
+export type ListingDesign = "plain" | "between" | "glass" | "paper-frame" | "paper-sheet" | "price-first" | "slim-glass";
 export type ListingFormat = "post" | "story";
 
 export const LISTING_DESIGNS: { id: ListingDesign; label: string }[] = [
-  { id: "classic", label: "Classic" },
-  { id: "minimal", label: "Minimal" },
+  { id: "plain", label: "Plain" },
+  { id: "between", label: "Between" },
+  { id: "glass", label: "Glass" },
+  { id: "paper-frame", label: "Paper Frame" },
+  { id: "paper-sheet", label: "Paper Sheet" },
+  { id: "price-first", label: "Price First" },
+  { id: "slim-glass", label: "Slim Glass" },
 ];
 
 export const LISTING_FORMATS: { id: ListingFormat; label: string }[] = [
-  { id: "post", label: "Post" },
-  { id: "story", label: "Story" },
+  { id: "post", label: "Post 4:5" },
+  { id: "story", label: "Story 9:16" },
 ];
 
 export function canvasSize(format: ListingFormat): { width: number; height: number } {
-  return format === "story" ? { width: 1080, height: 1920 } : { width: 1080, height: 1440 };
+  return format === "story" ? { width: 1080, height: 1920 } : { width: 1080, height: 1350 };
 }
 
+/** The variant's name — file names and buttons. */
 export const HEADLINES: Record<ListingVariant, string> = {
   "just-sold": "Just Sold",
   "just-listed": "Just Listed",
@@ -60,247 +53,23 @@ export const HEADLINES: Record<ListingVariant, string> = {
   "for-sale": "For Sale",
 };
 
-/** Just Rented is the only variant with a period on the price ("AED 120,000 /year"). */
+/** The headline as the artwork sets it: sentence case. */
+const ARTWORK_HEADLINES: Record<ListingVariant, string> = {
+  "just-sold": "Just sold",
+  "just-listed": "Just listed",
+  "just-rented": "Just rented",
+  "for-sale": "For sale",
+};
+
+/** Just Rented is the only variant with a period on the price. */
 const PRICE_SUFFIX: Record<ListingVariant, string> = { "just-sold": "", "just-listed": "", "just-rented": " /year", "for-sale": "" };
 
-/** Just Listed (and For Sale, which replicates its layout) pulls bedrooms out into its own chip; the others fold it into the primary line. */
-export function usesChips(variant: ListingVariant) {
+/** Listings on the market must state bathrooms and area; on Sold / Rented they are optional. */
+export function requiresFullSpecs(variant: ListingVariant) {
   return variant === "just-listed" || variant === "for-sale";
 }
 
-const WORDMARK = { text: "provident.", weight: 300, size: 41 } as const;
-const HEADLINE_STYLE = { size: 140, weight: 400, tracking: -7, maxWidth: 960 } as const;
-const SCRIM_COLOR = "26,41,66";
-/**
- * Every scrim on both designs is the same shape — flat at `flatAlpha` through the first
- * quarter (`flatTo`), then a straight linear fade to transparent by `h` — measured directly
- * off the scrim rectangles in Figma (not an eased approximation).
- *
- * `TOP_SCRIM` / `TOP_SCRIM_CHIPS` sit behind classic's wordmark + headline (+ tagline on
- * Just Listed, hence the taller `_CHIPS` variant); everything below that sits on the frosted
- * card instead, so classic needs nothing else. The "post" heights carry over unchanged to
- * "story" for Just Sold/Rented (measured identical in Figma); Just Listed's story scrim is
- * taller still (`_STORY`) since the extra canvas height gave the design more empty space to
- * cover.
- *
- * Minimal has no card — the whole headline→price stack sits directly on the photo — so it
- * needs both a taller/stronger top scrim (post: same height for both variants; story: two
- * different heights, since Just Listed's block sits further down the taller canvas) AND a
- * second, softer scrim low on the canvas for the headshot/agent block, which classic doesn't
- * need because that block sits on the card there too.
- *
- * The bottom scrim's `flatTo` runs past what's actually in Figma (0.24, which fades out
- * well above the agent name/title) so the flat run keeps the whole block — agent name,
- * title, and the QR tile — protected on an evenly bright photo instead of just the top of
- * the headshot.
- */
-const TOP_SCRIM = { h: 419, color: SCRIM_COLOR, flatAlpha: 0.8, flatTo: 0.24 } as const;
-const TOP_SCRIM_CHIPS = { h: 663, color: SCRIM_COLOR, flatAlpha: 0.8, flatTo: 0.24 } as const;
-const TOP_SCRIM_CHIPS_STORY = { h: 884, color: SCRIM_COLOR, flatAlpha: 0.8, flatTo: 0.24 } as const;
-const MINIMAL_SCRIM = { h: 628, color: SCRIM_COLOR, flatAlpha: 0.8, flatTo: 0.24 } as const;
-/** "minimal", "story" only — shared by all three variants (re-measured after Kelvin repositioned the whole block; it's since converged on one height/position regardless of chips). */
-const MINIMAL_SCRIM_STORY = { h: 1229, color: SCRIM_COLOR, flatAlpha: 0.8, flatTo: 0.24 } as const;
-const MINIMAL_BOTTOM_SCRIM = { y: 1083, h: 357, color: SCRIM_COLOR, flatAlpha: 0.6, flatTo: 0.8 } as const;
-const MINIMAL_BOTTOM_SCRIM_STORY = { y: 1351, h: 569, color: SCRIM_COLOR, flatAlpha: 0.6, flatTo: 0.8 } as const;
-const CHIP_STYLE = { h: 54, padX: 20, radius: 10, gap: 14, size: 17, weight: 500, tracking: 17 * 0.14, border: "rgba(255,255,255,1)", borderWidth: 0.5 } as const;
-/** Structural shape of a chip style — `CHIP_STYLE` values widened to plain numbers so per-geometry overrides (e.g. minimal chips-story's larger pills) aren't pinned to CHIP_STYLE's own literals. */
-type ChipStyle = { h: number; padX: number; radius: number; gap: number; size: number; weight: number; tracking: number; border: string; borderWidth: number };
-/** "minimal" only — the edge the wordmark and the agent/headshot block always anchor to; the text column anchors here too on "story" (left-aligned), or to MINIMAL_RIGHT on "post" (right-aligned). */
-const MINIMAL_LEFT = 98;
-const MINIMAL_RIGHT = 996;
-
-/** "classic", Just Sold / Just Rented, "post" — measured off Figma nodes 228:113 / 222:113. */
-export const LISTING = {
-  width: 1080,
-  height: 1440,
-  wordmark: { ...WORDMARK, cx: 540, cy: 114 },
-  headline: { ...HEADLINE_STYLE, cy: 259 },
-  topScrim: TOP_SCRIM,
-  card: { x: 59.5, y: 1004.5, w: 960, h: 377, radius: 24, fill: "rgba(26,41,66,0.5)", border: "rgba(255,255,255,0.33)", blur: 6.55 },
-  col: { x: 109.5, w: 536 },
-  primary: { top: 1054, size: 27, weight: 300, lineHeight: 34 },
-  price: { top: 1095, size: 55, weight: 400, lineHeight: 69 },
-  divider: { y: 1205, w: 536, color: "rgba(255,255,255,0.33)" },
-  agentName: { top: 1246, size: 35, weight: 400, lineHeight: 44, maxWidth: 536 },
-  agentTitle: { top: 1303, size: 24, weight: 500, lineHeight: 30, tracking: 0.5, maxWidth: 536 },
-  headshot: { cx: 840, cy: 1193.5, r: 148, border: "rgba(255,255,255,0.9)" },
-  qr: { x: 879, y: 1240, size: 168, pad: 3, radius: 14 },
-  color: "#FFFFFF",
-} as const;
-
-/** "classic", Just Listed, "post" — measured off Figma node 228:129. Adds the tagline under the headline and the bed/bath/sqft chip row; the card grows to hold the chips (bottom edge unchanged, top extends up). */
-export const LISTING_CHIPS = {
-  width: 1080,
-  height: 1440,
-  wordmark: { ...WORDMARK, cx: 540, cy: 114 },
-  headline: { ...HEADLINE_STYLE, cy: 259 },
-  tagline: { top: 354, size: 27, weight: 300, lineHeight: 34, maxWidth: 900 },
-  topScrim: TOP_SCRIM_CHIPS,
-  card: { x: 60, y: 949, w: 960, h: 432, radius: 24, fill: "rgba(26,41,66,0.5)", border: "rgba(255,255,255,0.33)", blur: 6.55 },
-  col: { x: 109.5, w: 536 },
-  chips: { ...CHIP_STYLE, top: 983, align: "left" as const },
-  primary: { top: 1060, size: 27, weight: 300, lineHeight: 34 },
-  price: { top: 1105, size: 55, weight: 400, lineHeight: 69 },
-  divider: { y: 1205, w: 536, color: "rgba(255,255,255,0.33)" },
-  agentName: { top: 1233, size: 35, weight: 400, lineHeight: 44, maxWidth: 536 },
-  agentTitle: { top: 1294, size: 24, weight: 500, lineHeight: 30, tracking: 0.5, maxWidth: 536 },
-  headshot: { cx: 814, cy: 1167, r: 150, border: "rgba(255,255,255,0.9)" },
-  qr: { x: 879, y: 1240, size: 168, pad: 3, radius: 14 },
-  color: "#FFFFFF",
-} as const;
-
-/** "classic", Just Sold / Just Rented, "story" — measured off Figma node 265:311. The wordmark + headline sit at the exact same position as "post"; only the card block (and the QR, which moves to a standalone tile centred below the card) shift down into the taller canvas. */
-export const LISTING_STORY = {
-  width: 1080,
-  height: 1920,
-  wordmark: { ...WORDMARK, cx: 540, cy: 114 },
-  headline: { ...HEADLINE_STYLE, cy: 259 },
-  topScrim: TOP_SCRIM,
-  card: { x: 59.5, y: 1248, w: 960, h: 377, radius: 24, fill: "rgba(26,41,66,0.5)", border: "rgba(255,255,255,0.33)", blur: 6.55 },
-  col: { x: 109.5, w: 536 },
-  primary: { top: 1289.5, size: 27, weight: 300, lineHeight: 34 },
-  price: { top: 1340.5, size: 55, weight: 400, lineHeight: 69 },
-  divider: { y: 1440.5, w: 536, color: "rgba(255,255,255,0.33)" },
-  agentName: { top: 1468.5, size: 35, weight: 400, lineHeight: 44, maxWidth: 536 },
-  agentTitle: { top: 1529.5, size: 24, weight: 500, lineHeight: 30, tracking: 0.5, maxWidth: 536 },
-  headshot: { cx: 840, cy: 1429, r: 147.5, border: "rgba(255,255,255,0.9)" },
-  qr: { x: 456, y: 1684, size: 168, pad: 3, radius: 14 },
-  color: "#FFFFFF",
-} as const;
-
-/** "classic", Just Listed, "story" — measured off Figma node 265:239. Same pattern as LISTING_STORY; the QR sits at the exact same standalone position as LISTING_STORY's (centred below the card) regardless of the card's own height. */
-export const LISTING_CHIPS_STORY = {
-  width: 1080,
-  height: 1920,
-  wordmark: { ...WORDMARK, cx: 540, cy: 114 },
-  headline: { ...HEADLINE_STYLE, cy: 259 },
-  tagline: { top: 354, size: 27, weight: 300, lineHeight: 34, maxWidth: 900 },
-  topScrim: TOP_SCRIM_CHIPS_STORY,
-  card: { x: 60, y: 1193, w: 960, h: 432, radius: 24, fill: "rgba(26,41,66,0.5)", border: "rgba(255,255,255,0.33)", blur: 6.55 },
-  col: { x: 109.5, w: 536 },
-  chips: { ...CHIP_STYLE, top: 1233, align: "left" as const },
-  primary: { top: 1310, size: 27, weight: 300, lineHeight: 34 },
-  price: { top: 1355, size: 55, weight: 400, lineHeight: 69 },
-  divider: { y: 1455, w: 536, color: "rgba(255,255,255,0.33)" },
-  agentName: { top: 1483, size: 35, weight: 400, lineHeight: 44, maxWidth: 536 },
-  agentTitle: { top: 1544, size: 24, weight: 500, lineHeight: 30, tracking: 0.5, maxWidth: 536 },
-  headshot: { cx: 814, cy: 1417, r: 150, border: "rgba(255,255,255,0.9)" },
-  qr: { x: 456, y: 1684, size: 168, pad: 3, radius: 14 },
-  color: "#FFFFFF",
-} as const;
-
-/**
- * "minimal", Just Sold / Just Rented, "post" — measured off Figma nodes 229:128 / 229:200.
- * No card, no blur. The wordmark and the agent/headshot block sit left-aligned at
- * MINIMAL_LEFT; the headline, listing line and price are right-aligned to MINIMAL_RIGHT,
- * stacked in a column.
- */
-export const LISTING_MINIMAL = {
-  width: 1080,
-  height: 1440,
-  wordmark: { ...WORDMARK, x: MINIMAL_LEFT, cy: 116.5 },
-  headline: { size: 117, weight: 400, tracking: -7, maxWidth: 900, cy: 164 },
-  topScrim: MINIMAL_SCRIM,
-  col: { x: MINIMAL_RIGHT, align: "right" as const },
-  primary: { cy: 274, size: 27, weight: 300, maxWidth: 900 },
-  price: { cy: 345.5, size: 55, weight: 400, maxWidth: 900 },
-  agentName: { cy: 1293, size: 35, weight: 400, maxWidth: 700, x: MINIMAL_LEFT },
-  agentTitle: { cy: 1347, size: 24, weight: 500, tracking: 0.5, maxWidth: 700, x: MINIMAL_LEFT },
-  headshot: { cx: 218.5, cy: 1123.5, r: 120.5, border: "rgba(255,255,255,0.9)" },
-  qr: { x: 848, y: 1194, size: 168, pad: 3, radius: 14 },
-  bottomScrim: MINIMAL_BOTTOM_SCRIM,
-  color: "#FFFFFF",
-} as const;
-
-/**
- * "minimal", Just Listed, "post" — measured off Figma node 229:159. Same left/right split as
- * LISTING_MINIMAL, but the right column also carries the tagline (directly under the
- * headline) and the bed/bath/sqft chip row (right-aligned to MINIMAL_RIGHT); the headline and
- * price sit smaller to make room. The agent/headshot block is unchanged.
- */
-export const LISTING_CHIPS_MINIMAL = {
-  width: 1080,
-  height: 1440,
-  wordmark: { ...WORDMARK, x: MINIMAL_LEFT, cy: 116.5 },
-  headline: { size: 97, weight: 400, tracking: -7, maxWidth: 900, cy: 151.5 },
-  topScrim: MINIMAL_SCRIM,
-  tagline: { cy: 249, size: 27, weight: 300, maxWidth: 900 },
-  col: { x: MINIMAL_RIGHT, align: "right" as const },
-  chips: { ...CHIP_STYLE, top: 286, align: "right" as const },
-  primary: { cy: 378, size: 27, weight: 300, maxWidth: 900 },
-  price: { cy: 439, size: 38, weight: 400, maxWidth: 900 },
-  agentName: { cy: 1293, size: 35, weight: 400, maxWidth: 700, x: MINIMAL_LEFT },
-  agentTitle: { cy: 1347, size: 24, weight: 500, tracking: 0.5, maxWidth: 700, x: MINIMAL_LEFT },
-  headshot: { cx: 218.5, cy: 1123.5, r: 120.5, border: "rgba(255,255,255,0.9)" },
-  qr: { x: 848, y: 1194, size: 168, pad: 3, radius: 14 },
-  bottomScrim: MINIMAL_BOTTOM_SCRIM,
-  color: "#FFFFFF",
-} as const;
-
-/**
- * "minimal", Just Sold / Just Rented, "story" — re-measured off Figma node 265:373 after
- * Kelvin repositioned the whole layout a second time. The text column is LEFT-aligned to
- * MINIMAL_LEFT — the same edge as the wordmark — instead of right-aligned to MINIMAL_RIGHT
- * like "post"; a single left-aligned column reads better on the taller canvas. Because both
- * now share that left edge, the column sits well below the wordmark (headline top at y=307.67)
- * so they don't crowd each other — "post" could set the headline right next to the wordmark
- * since they sat in separate left/right columns.
- *
- * Every text size here (wordmark included) also runs larger than "post"'s — not a uniform
- * multiplier, each element was tuned by hand (e.g. price jumped from 55 to 66, ~1.2×, while
- * primary jumped from 27 to 38, ~1.4×) — so each is its own measured value rather than a
- * derived scale. The agent/headshot/QR block, its scrim, and the top scrim are all shared
- * with LISTING_CHIPS_MINIMAL_STORY (re-measurement converged them onto one shared position —
- * they used to differ by variant, they don't any more).
- */
-export const LISTING_MINIMAL_STORY = {
-  width: 1080,
-  height: 1920,
-  wordmark: { ...WORDMARK, size: 49, x: MINIMAL_LEFT, cy: 226.5 },
-  headline: { size: 140, weight: 400, tracking: -7, maxWidth: 900, cy: 395.17 },
-  topScrim: MINIMAL_SCRIM_STORY,
-  col: { x: MINIMAL_LEFT, align: "left" as const },
-  primary: { cy: 526.67, size: 38, weight: 300, maxWidth: 900 },
-  price: { cy: 612.17, size: 66, weight: 400, maxWidth: 900 },
-  agentName: { cy: 1663.5, size: 42, weight: 400, maxWidth: 700, x: MINIMAL_LEFT },
-  agentTitle: { cy: 1725, size: 29, weight: 500, tracking: 0.5, maxWidth: 700, x: MINIMAL_LEFT },
-  headshot: { cx: 218.5, cy: 1489.5, r: 120.5, border: "rgba(255,255,255,0.9)" },
-  qr: { x: 848, y: 1575, size: 168, pad: 3, radius: 14 },
-  bottomScrim: MINIMAL_BOTTOM_SCRIM_STORY,
-  color: "#FFFFFF",
-} as const;
-
-/**
- * "minimal", Just Listed, "story" — re-measured off Figma node 265:210 alongside
- * LISTING_MINIMAL_STORY. Same left-aligned column, at the same y=307.67 top edge, plus the
- * tagline and the chip row (also left-aligned, the mirror of "post"'s right-aligned row) in
- * between; the headline itself runs smaller (117px vs. 140px) to leave room for that extra
- * content. Text sizes are scaled up the same way as LISTING_MINIMAL_STORY (see its comment) —
- * price in particular lands on the exact same 66px both variants share, despite starting from
- * different sizes (55 vs. 38 on "post"). The agent/headshot/QR block, its scrim and the top
- * scrim are all identical to LISTING_MINIMAL_STORY's now (an earlier pass had them differing
- * by ~27px; Kelvin's latest revision unified them).
- */
-export const LISTING_CHIPS_MINIMAL_STORY = {
-  width: 1080,
-  height: 1920,
-  wordmark: { ...WORDMARK, size: 49, x: MINIMAL_LEFT, cy: 226.5 },
-  headline: { size: 117, weight: 400, tracking: -7, maxWidth: 900, cy: 380.67 },
-  topScrim: MINIMAL_SCRIM_STORY,
-  tagline: { cy: 497.67, size: 38, weight: 300, maxWidth: 900 },
-  col: { x: MINIMAL_LEFT, align: "left" as const },
-  chips: { ...CHIP_STYLE, h: 59, size: 20, tracking: 20 * 0.14, borderWidth: 1, top: 541.67, align: "left" as const },
-  primary: { cy: 644.67, size: 38, weight: 300, maxWidth: 900 },
-  price: { cy: 730.17, size: 66, weight: 400, maxWidth: 900 },
-  agentName: { cy: 1663.5, size: 42, weight: 400, maxWidth: 700, x: MINIMAL_LEFT },
-  agentTitle: { cy: 1725, size: 29, weight: 500, tracking: 0.5, maxWidth: 700, x: MINIMAL_LEFT },
-  headshot: { cx: 218.5, cy: 1489.5, r: 120.5, border: "rgba(255,255,255,0.9)" },
-  qr: { x: 848, y: 1575, size: 168, pad: 3, radius: 14 },
-  bottomScrim: MINIMAL_BOTTOM_SCRIM_STORY,
-  color: "#FFFFFF",
-} as const;
-
-export const LISTING_LIMITS = { bedrooms: 4, bathrooms: 4, sqft: 12, propertyType: 24, location: 32, price: 20, listingLine: 60, agentName: 32, agentTitle: 28 } as const;
+export const LISTING_LIMITS = { bedrooms: 4, bathrooms: 4, sqft: 12, propertyType: 24, location: 32, price: 20, agentName: 32, agentTitle: 28 } as const;
 
 export type ListingInput = {
   variant: ListingVariant;
@@ -314,40 +83,179 @@ export type ListingInput = {
   propertyType: string;
   location: string;
   price: string;
-  /** Just Listed only — a free-text tagline drawn directly under the headline, e.g. "Largest Layout Corner 2BR | Spacious | Pool View". */
-  listingLine: string;
   agentName: string;
   agentTitle: string;
   headshot: Drawable | null;
   headshotTransform: PhotoTransform;
-  /** The agent's DLD QR permit image (mandatory for export; preview shows an empty tile until uploaded). */
+  /** The agent's DLD QR permit image (mandatory for export). */
   qr: Drawable | null;
   showPlaceholders?: boolean;
 };
 
-/** "{propertyType} in {location}", with "{bedrooms}-Bed " in front unless the variant shows bedrooms as its own chip. */
-function primaryLine(input: ListingInput) {
-  const type = input.propertyType.trim();
-  const location = input.location.trim();
-  const typeLoc = [type, location && `in ${location}`].filter(Boolean).join(" ");
-  if (usesChips(input.variant)) return typeLoc;
-  const bed = input.bedrooms.trim();
-  return bed ? `${bed}-Bed ${typeLoc}`.trim() : typeLoc;
+/* ---------- Colours ---------- */
+
+const NAVY = "#1A2942";
+const NAVY_RGB = "26,41,66";
+const PAPER = "#FAF8F4";
+type Ink = { main: string; soft: string; title: string; rule: string; dot: string };
+const ON_PHOTO: Ink = { main: "#FFFFFF", soft: "#ECE7DF", title: "#D4CFC4", rule: "rgba(255,255,255,0.38)", dot: "#FFFFFF" };
+const ON_PAPER: Ink = { main: NAVY, soft: NAVY, title: "#5B6472", rule: "rgba(26,41,66,0.3)", dot: "#F3793C" };
+
+/* ---------- Geometry ---------- */
+
+type Align = "left" | "center" | "right";
+type Box = { x: number; y: number; w: number; h: number; r: number };
+/** `x` is the text origin; `y` the baseline; `ls` letter-spacing in em. */
+type TextSpec = { x: number; y: number; size: number; weight: 300 | 400 | 500; ls?: number; align?: Align };
+/** The "2 bed | 3 bath | 1,463 sq.ft." row: `gap` each side of a 1px rule running `up` above the baseline, `h` tall. */
+type SpecRow = { x: number; y: number; size: number; align: Align; gap: number; up: number; h: number };
+type Agent = { shot: { x: number; y: number; d: number }; x: number; name: { y: number; size: number }; title: { y: number } };
+type Stop = [y: number, alpha: number];
+
+type Geometry = {
+  ink: Ink;
+  /** Paper page behind everything (paper-frame) or none. */
+  page?: string;
+  photo: Box;
+  /** Navy fades over the photo, canvas y → opacity. */
+  scrims: Stop[][];
+  sheet?: { y: number; r: number };
+  panel?: Box & { tint: number; sheen: number };
+  wordmark: { x: number; y: number };
+  headline: TextSpec;
+  /** price-first folds the location into the headline and the property type into the spec row. */
+  priceFirst?: boolean;
+  line?: TextSpec;
+  price: TextSpec;
+  specs?: SpecRow;
+  tiles?: { x: number; y: number; w: number; h: number; gap: number; r: number };
+  agent: Agent;
+  qr: { x: number; y: number; size: number; r: number; border?: string };
+};
+
+const FULL = { post: { x: 0, y: 0, w: 1080, h: 1350, r: 0 }, story: { x: 0, y: 0, w: 1080, h: 1920, r: 0 } } as const;
+const QR_SIZE = 195;
+const QR_PAD = 12;
+
+/** Behind a wordmark at the top of a photo, so a white sky never washes it out. */
+const topScrim = (end: number): Stop[] => [[0, 0.8], [end * 0.24, 0.8], [end, 0]];
+/** plain / price-first: the long fade to solid navy under the text (measured; `d` shifts it for the story). */
+const footScrim = (d: number, end: number): Stop[] => [[440 + d, 0], [603 + d, 0.28], [663 + d, 0.39], [753 + d, 0.63], [813 + d, 0.8], [903 + d, 0.91], [1053 + d, 0.97], [1200 + d, 0.99], [end, 1]];
+const betweenScrim = (d: number, end: number): Stop[] => [[560 + d, 0], [623 + d, 0.18], [703 + d, 0.5], [783 + d, 0.75], [863 + d, 0.83], [983 + d, 0.88], [end, 0.88]];
+/** Around the glass cards: they carry their own tint, this only settles the photo's foot. */
+const glassScrim = (from: number, end: number): Stop[] => [[from - 260, 0], [end, 0.35]];
+
+/** The usual agent row: 168px portrait, 38px name. `x`/`y` are the portrait's top left. */
+const agentRow = (x: number, y: number, titleGap = 35): Agent => ({ shot: { x, y, d: 168 }, x: x + 198, name: { y: y + 81, size: 38 }, title: { y: y + 81 + titleGap } });
+
+function geometryFor(design: ListingDesign, format: ListingFormat): Geometry {
+  const story = format === "story";
+  const photo = FULL[format];
+  const H = photo.h;
+  /** Most layouts sit 540px lower on the story. */
+  const d = story ? 540 : 0;
+  const markY = story ? 130 : 84;
+  const top = topScrim(story ? 620 : 440);
+  switch (design) {
+    case "plain":
+      return {
+        ink: ON_PHOTO, photo, scrims: [top, footScrim(d, H)],
+        wordmark: { x: 80, y: markY },
+        headline: { x: 73, y: 864 + d, size: 148, weight: 300, ls: -0.025 },
+        line: { x: 80, y: 945 + d, size: 36, weight: 400 },
+        price: { x: 80, y: 1054 + d, size: 66, weight: 400, ls: -0.015 },
+        specs: { x: 80, y: 1113 + d, size: 30, align: "left", gap: 22, up: 26, h: 33 },
+        agent: { shot: { x: 80, y: 1158 + d, d: 112 }, x: 216, name: { y: 1209 + d, size: 30 }, title: { y: 1242 + d } },
+        qr: { x: 805, y: 1075 + d, size: QR_SIZE, r: 14 },
+      };
+    case "between":
+      return {
+        ink: ON_PHOTO, photo, scrims: [topScrim(story ? 760 : 580), betweenScrim(d, H)],
+        panel: { x: 80, y: 1038 + d, w: 920, h: 232, r: 48, tint: 0.35, sheen: 0.1 },
+        wordmark: { x: 435, y: markY },
+        headline: { x: 540, y: story ? 329 : 271, size: 132, weight: 300, ls: -0.025, align: "center" },
+        line: { x: 80, y: 829 + d, size: 34, weight: 400 },
+        price: { x: 80, y: 925 + d, size: 84, weight: 400, ls: -0.02 },
+        specs: { x: 80, y: 993 + d, size: 32, align: "left", gap: 24, up: 28, h: 35 },
+        agent: { shot: { x: 117, y: 1076 + d, d: 156 }, x: 303, name: { y: 1153 + d, size: 40 }, title: { y: 1188 + d } },
+        qr: { x: 786, y: 1057 + d, size: QR_SIZE, r: 26 },
+      };
+    case "glass":
+      return {
+        ink: ON_PHOTO, photo, scrims: [top, glassScrim(698 + d, H)],
+        panel: { x: 60, y: 698 + d, w: 960, h: 592, r: 56, tint: 0.58, sheen: 0.165 },
+        wordmark: { x: 80, y: markY },
+        headline: { x: 101, y: 824 + d, size: 94, weight: 300, ls: -0.025 },
+        price: { x: 975, y: 824 + d, size: 60, weight: 400, ls: -0.018, align: "right" },
+        line: { x: 105, y: 883 + d, size: 32, weight: 400 },
+        tiles: { x: 105, y: 922 + d, w: 870, h: 111, gap: 16, r: 22 },
+        agent: agentRow(105, 1066 + d),
+        qr: { x: 780, y: 1052 + d, size: QR_SIZE, r: 14 },
+      };
+    case "paper-frame": {
+      // The story's photo grows; each row below it moves by its own amount.
+      const [head, row, foot] = story ? [1486, 1552, 1617] : [988, 1052, 1103];
+      return {
+        ink: ON_PAPER, page: PAPER, photo: { x: 60, y: story ? 184 : 144, w: 960, h: story ? 1150 : 714, r: 56 }, scrims: [],
+        wordmark: { x: 60, y: story ? 100 : 60 },
+        headline: { x: 55, y: head, size: story ? 124 : 112, weight: 300, ls: -0.025 },
+        price: { x: 1020, y: head, size: 64, weight: 400, ls: -0.018, align: "right" },
+        line: { x: 60, y: row, size: 32, weight: 400 },
+        specs: { x: 1020, y: row - 2, size: 28, align: "right", gap: 18, up: 24, h: 31 },
+        agent: agentRow(60, foot, 36),
+        qr: { x: 825, y: foot - 14, size: QR_SIZE, r: 14, border: "rgba(26,41,66,0.16)" },
+      };
+    }
+    case "paper-sheet": {
+      const [head, row, foot] = story ? [1501, 1565, 1632] : [987, 1051, 1110];
+      return {
+        ink: { ...ON_PAPER, dot: "#FFFFFF" }, photo, scrims: [top], sheet: { y: story ? 1340 : 830, r: 64 },
+        wordmark: { x: 435, y: markY },
+        headline: { x: 75, y: head, size: 120, weight: 300, ls: -0.025 },
+        price: { x: 1000, y: head, size: 66, weight: 400, ls: -0.018, align: "right" },
+        line: { x: 80, y: row, size: 31, weight: 400 },
+        specs: { x: 1000, y: row - 1, size: 28, align: "right", gap: 18, up: 24, h: 30 },
+        agent: agentRow(80, foot),
+        qr: { x: 805, y: foot - 14, size: QR_SIZE, r: 14 },
+      };
+    }
+    case "price-first": {
+      const up = story ? 528 : 0;
+      return {
+        ink: ON_PHOTO, photo, scrims: [top, footScrim(d, H)], priceFirst: true,
+        wordmark: { x: 435, y: markY },
+        headline: { x: 540, y: 780 + up, size: 52, weight: 300, ls: -0.01, align: "center" },
+        price: { x: 540, y: 942 + up, size: 158, weight: 300, ls: -0.03, align: "center" },
+        specs: { x: 540, y: 1026 + up, size: 33, align: "center", gap: 24, up: 29, h: 36 },
+        agent: agentRow(80, 1099 + d),
+        qr: { x: 805, y: 1085 + d, size: QR_SIZE, r: 14 },
+      };
+    }
+    case "slim-glass":
+      return {
+        ink: ON_PHOTO, photo, scrims: [top, glassScrim(808 + d, H)],
+        panel: { x: 60, y: 808 + d, w: 960, h: 482, r: 56, tint: 0.58, sheen: 0.165 },
+        wordmark: { x: 435, y: markY },
+        headline: { x: 102, y: 945 + d, size: 108, weight: 300, ls: -0.025 },
+        price: { x: 973, y: 945 + d, size: 62, weight: 400, ls: -0.018, align: "right" },
+        line: { x: 107, y: 1008 + d, size: 31, weight: 400 },
+        specs: { x: 973, y: 1007 + d, size: 28, align: "right", gap: 18, up: 24, h: 30 },
+        agent: agentRow(107, 1063 + d),
+        qr: { x: 778, y: 1049 + d, size: QR_SIZE, r: 14 },
+      };
+  }
 }
 
-function priceLine(input: ListingInput) {
-  const price = input.price.trim();
-  return price ? `${price}${PRICE_SUFFIX[input.variant]}` : "";
-}
+/* ---------- Photo fitting (shared with the editor's drag / zoom) ---------- */
 
-const font = (weight: number, size: number) => `${weight} ${size}px ${POST_FONT_STACK}`;
+type FitBox = { cx: number; cy: number; w: number; h: number };
 
 function clamp(v: number, lo: number, hi: number) {
   return hi < lo ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v));
 }
 
 /** Cover-fit `img` into a w×h box centred at (cx, cy), then apply zoom/offset. Returns the draw rect. */
-export function coverRect(img: Drawable, box: { cx: number; cy: number; w: number; h: number }, t: PhotoTransform) {
+export function coverRect(img: Drawable, box: FitBox, t: PhotoTransform) {
   const { w: iw, h: ih } = drawableSize(img);
   const s = Math.max(box.w / iw, box.h / ih) * clamp(t.zoom, 1, 3);
   const w = iw * s;
@@ -359,33 +267,175 @@ export function coverRect(img: Drawable, box: { cx: number; cy: number; w: numbe
   return { x: box.cx + ox - w / 2, y: box.cy + oy - h / 2, w, h, clamped: { zoom: clamp(t.zoom, 1, 3), offsetX: ox, offsetY: oy } };
 }
 
-/** The whole-canvas cover-fit box for the property photo background, sized for `format`. */
-export function photoBoxFor(format: ListingFormat) {
-  const { width, height } = canvasSize(format);
-  return { cx: width / 2, cy: height / 2, w: width, h: height };
+/** Where the property photo is fitted: the whole canvas, or paper-frame's rounded window. */
+export function photoBoxFor(design: ListingDesign, format: ListingFormat): FitBox {
+  const p = geometryFor(design, format).photo;
+  return { cx: p.x + p.w / 2, cy: p.y + p.h / 2, w: p.w, h: p.h };
 }
 
-function photoBoxOf(L: { width: number; height: number }) {
-  return { cx: L.width / 2, cy: L.height / 2, w: L.width, h: L.height };
+/** The headshot's circle, as a fit box. */
+export function headshotBoxFor(design: ListingDesign, format: ListingFormat): FitBox {
+  const { x, y, d } = geometryFor(design, format).agent.shot;
+  return { cx: x + d / 2, cy: y + d / 2, w: d, h: d };
 }
 
-const HEADSHOT_BOX_CLASSIC = { cx: LISTING.headshot.cx, cy: LISTING.headshot.cy, w: LISTING.headshot.r * 2, h: LISTING.headshot.r * 2 };
-const HEADSHOT_BOX_CLASSIC_CHIPS = { cx: LISTING_CHIPS.headshot.cx, cy: LISTING_CHIPS.headshot.cy, w: LISTING_CHIPS.headshot.r * 2, h: LISTING_CHIPS.headshot.r * 2 };
-const HEADSHOT_BOX_CLASSIC_STORY = { cx: LISTING_STORY.headshot.cx, cy: LISTING_STORY.headshot.cy, w: LISTING_STORY.headshot.r * 2, h: LISTING_STORY.headshot.r * 2 };
-const HEADSHOT_BOX_CLASSIC_CHIPS_STORY = { cx: LISTING_CHIPS_STORY.headshot.cx, cy: LISTING_CHIPS_STORY.headshot.cy, w: LISTING_CHIPS_STORY.headshot.r * 2, h: LISTING_CHIPS_STORY.headshot.r * 2 };
-const HEADSHOT_BOX_MINIMAL = { cx: LISTING_MINIMAL.headshot.cx, cy: LISTING_MINIMAL.headshot.cy, w: LISTING_MINIMAL.headshot.r * 2, h: LISTING_MINIMAL.headshot.r * 2 };
-const HEADSHOT_BOX_MINIMAL_STORY = { cx: LISTING_MINIMAL_STORY.headshot.cx, cy: LISTING_MINIMAL_STORY.headshot.cy, w: LISTING_MINIMAL_STORY.headshot.r * 2, h: LISTING_MINIMAL_STORY.headshot.r * 2 };
+/* ---------- Text ---------- */
 
-/**
- * The headshot's cover-fit box for whichever variant + design + format is selected. Minimal
- * shares one box across every variant (the agent block never moves within a given format).
- * Classic has a distinct box per variant on both formats.
- */
-export function headshotBoxFor(variant: ListingVariant, design: ListingDesign, format: ListingFormat) {
-  if (design === "minimal") return format === "story" ? HEADSHOT_BOX_MINIMAL_STORY : HEADSHOT_BOX_MINIMAL;
-  if (format === "story") return usesChips(variant) ? HEADSHOT_BOX_CLASSIC_CHIPS_STORY : HEADSHOT_BOX_CLASSIC_STORY;
-  return usesChips(variant) ? HEADSHOT_BOX_CLASSIC_CHIPS : HEADSHOT_BOX_CLASSIC;
+const font = (weight: number, size: number) => `${weight} ${size}px ${POST_FONT_STACK}`;
+
+function lockText(ctx: CanvasRenderingContext2D) {
+  const c = ctx as CanvasRenderingContext2D & { letterSpacing: string; fontKerning: string };
+  ctx.direction = "ltr";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  c.letterSpacing = "0px";
+  c.fontKerning = "normal";
 }
+
+/** Width of `text` in the current font with `tracking` px between letters (none after the last). */
+function textWidth(ctx: CanvasRenderingContext2D, text: string, tracking: number) {
+  return ctx.measureText(text).width + tracking * Math.max(0, [...text].length - 1);
+}
+
+/** Draw left-aligned with letter-spacing AND kerning: each letter goes where the kerned run puts it. */
+function drawTracked(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, tracking: number) {
+  if (!tracking) return ctx.fillText(text, x, y);
+  let prefix = "";
+  let i = 0;
+  for (const ch of text) {
+    prefix += ch;
+    ctx.fillText(ch, x + ctx.measureText(prefix).width - ctx.measureText(ch).width + tracking * i++, y);
+  }
+}
+
+/** The size (≤ `size`, never below half of it) at which `measure` fits `maxWidth`. */
+function fitSize(size: number, maxWidth: number, measure: (size: number) => number) {
+  const w = measure(size);
+  return w <= maxWidth ? size : Math.max(size * 0.5, size * (maxWidth / w));
+}
+
+const startX = (x: number, w: number, align: Align = "left") => (align === "right" ? x - w : align === "center" ? x - w / 2 : x);
+
+/** One line of text, shrunk to fit. Returns its drawn width. */
+function drawText(ctx: CanvasRenderingContext2D, text: string, t: TextSpec, color: string, maxWidth: number) {
+  if (!text) return 0;
+  const measure = (s: number) => {
+    ctx.font = font(t.weight, s);
+    return textWidth(ctx, text, (t.ls ?? 0) * s);
+  };
+  const size = fitSize(t.size, maxWidth, measure);
+  const w = measure(size);
+  ctx.fillStyle = color;
+  drawTracked(ctx, text, startX(t.x, w, t.align), t.y, (t.ls ?? 0) * size);
+  return w;
+}
+
+/** "AED 4,100,000" (or just "4,100,000") → the Dirham symbol and the figures; other wording is kept as typed. */
+function priceRuns(raw: string): ("symbol" | { text: string })[] {
+  const price = raw.trim();
+  if (!price) return [];
+  const m = price.match(/^(.*?)\s*\b(?:AED|Dhs?)\b\.?\s*(.*)$/i) ?? (/^\d/.test(price) ? ["", "", price] : null);
+  if (!m) return [{ text: price }];
+  // "12 Million AED" — the symbol always goes in front of the figures.
+  const [before, after] = m[2] ? [m[1], m[2]] : ["", m[1]];
+  return [...(before ? [{ text: `${before} ` }] : []), "symbol" as const, ...(after ? [{ text: after }] : [])];
+}
+
+let dirham: Path2D | null = null;
+
+function drawPrice(ctx: CanvasRenderingContext2D, input: ListingInput, t: TextSpec, ink: Ink, maxWidth: number) {
+  const runs = priceRuns(input.price);
+  if (!runs.length) return;
+  const suffix = PRICE_SUFFIX[input.variant];
+  const suffixScale = 0.5;
+  const ls = t.ls ?? 0;
+  const runWidth = (r: (typeof runs)[number], s: number) => {
+    if (r === "symbol") return (DIRHAM.width + DIRHAM.gap) * s;
+    ctx.font = font(t.weight, s);
+    return textWidth(ctx, r.text, ls * s);
+  };
+  const suffixWidth = (s: number) => {
+    if (!suffix) return 0;
+    ctx.font = font(400, s * suffixScale);
+    return ctx.measureText(suffix).width;
+  };
+  const measure = (s: number) => runs.reduce((w, r) => w + runWidth(r, s), suffixWidth(s));
+  const size = fitSize(t.size, maxWidth, measure);
+  let x = startX(t.x, measure(size), t.align);
+  for (const r of runs) {
+    const w = runWidth(r, size);
+    ctx.fillStyle = ink.main;
+    if (r === "symbol") {
+      dirham ??= new Path2D(DIRHAM_PATH);
+      ctx.save();
+      ctx.translate(x, t.y);
+      ctx.scale(size / 1000, size / 1000);
+      ctx.fill(dirham);
+      ctx.restore();
+    } else drawTracked(ctx, r.text, x, t.y, ls * size);
+    x += w;
+  }
+  if (suffix) {
+    ctx.font = font(400, size * suffixScale);
+    ctx.fillStyle = ink.soft;
+    ctx.fillText(suffix, x, t.y);
+  }
+}
+
+function specItems(input: ListingInput) {
+  return (
+    [
+      [input.bedrooms, "bed", "Bed"],
+      [input.bathrooms, "bath", "Bath"],
+      [input.sqft, "sq.ft.", "sq.ft."],
+    ] as const
+  )
+    .map(([value, unit, label]) => ({ value: value.trim(), unit, label }))
+    .filter((s) => s.value);
+}
+
+/** "2 bed | 3 bath | 1,463 sq.ft.". Returns its drawn width. */
+function drawSpecRow(ctx: CanvasRenderingContext2D, items: string[], s: SpecRow, ink: Ink, maxWidth: number) {
+  if (!items.length) return 0;
+  const measure = (size: number) => {
+    ctx.font = font(400, size);
+    return items.reduce((w, t) => w + ctx.measureText(t).width, 0) + (items.length - 1) * ((s.gap * 2 * size) / s.size + 1);
+  };
+  const size = fitSize(s.size, maxWidth, measure);
+  const total = measure(size);
+  const k = size / s.size;
+  let x = startX(s.x, total, s.align);
+  items.forEach((t, i) => {
+    if (i) {
+      x += s.gap * k;
+      ctx.fillStyle = ink.rule;
+      ctx.fillRect(Math.round(x), s.y - s.up * k, 1, s.h * k);
+      x += 1 + s.gap * k;
+    }
+    ctx.fillStyle = ink.soft;
+    ctx.fillText(t, x, s.y);
+    x += ctx.measureText(t).width;
+  });
+  return total;
+}
+
+function drawTiles(ctx: CanvasRenderingContext2D, items: ReturnType<typeof specItems>, t: NonNullable<Geometry["tiles"]>, dy: number, ink: Ink) {
+  const w = (t.w - t.gap * (items.length - 1)) / items.length;
+  items.forEach((item, i) => {
+    const x = t.x + i * (w + t.gap);
+    const y = t.y + dy;
+    roundedRect(ctx, x + 0.5, y + 0.5, w - 1, t.h - 1, t.r - 0.5);
+    ctx.fillStyle = "rgba(255,255,255,0.09)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.3)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    drawText(ctx, item.value, { x: x + w / 2, y: y + 53, size: 38, weight: 400, align: "center" }, ink.main, w - 24);
+    drawText(ctx, item.label, { x: x + w / 2, y: y + 87, size: 22, weight: 400, align: "center" }, ink.soft, w - 24);
+  });
+}
+
+/* ---------- Shapes and pictures ---------- */
 
 function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
@@ -397,352 +447,114 @@ function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: num
   ctx.closePath();
 }
 
-function lockText(ctx: CanvasRenderingContext2D) {
-  const c = ctx as CanvasRenderingContext2D & { letterSpacing: string; fontKerning: string };
-  ctx.direction = "ltr";
-  c.letterSpacing = "0px";
-  c.fontKerning = "normal";
-}
-
-/** Draw one line, shrinking the font until it fits `maxWidth` (never below 60% of the size). */
-function fitLine(ctx: CanvasRenderingContext2D, text: string, weight: number, size: number, maxWidth: number, tracking = 0) {
-  let fs = size;
-  for (;;) {
-    ctx.font = font(weight, fs);
-    const w = ctx.measureText(text).width + tracking * Math.max(0, text.length - 1);
-    if (w <= maxWidth || fs <= size * 0.6) return { fontSize: fs, width: Math.min(w, maxWidth) };
-    fs = Math.max(size * 0.6, Math.floor(fs * (maxWidth / w)));
-  }
-}
-
-function drawTracked(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, tracking: number, align: "left" | "center" | "right") {
-  if (!tracking) {
-    ctx.textAlign = align;
-    ctx.fillText(text, x, y);
-    return;
-  }
-  const total = ctx.measureText(text).width + tracking * (text.length - 1);
-  let cx = align === "center" ? x - total / 2 : align === "right" ? x - total : x;
-  ctx.textAlign = "left";
-  for (const ch of text) {
-    ctx.fillText(ch, cx, y);
-    cx += ctx.measureText(ch).width + tracking;
-  }
-}
-
-/** Width a tracked run of `text` draws at, ink only (no trailing tracking unit) — used to lay out chips. */
-function trackedWidth(ctx: CanvasRenderingContext2D, text: string, tracking: number) {
-  return ctx.measureText(text).width + tracking * Math.max(0, text.length - 1);
-}
-
-function drawPhotoPlaceholder(ctx: CanvasRenderingContext2D, L: { width: number; height: number }) {
-  const g = ctx.createLinearGradient(0, 0, 0, L.height);
-  g.addColorStop(0, "#2F4960");
-  g.addColorStop(1, "#1A2942");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, L.width, L.height);
-  ctx.fillStyle = "rgba(255,255,255,0.35)";
-  ctx.font = font(300, 28);
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("Property photo", L.width / 2, Math.round(L.height * 0.444));
-}
-
-/**
- * Flat navy → transparent gradient, `h` tall starting at `y`: solid through `flatTo`, then a
- * straight linear fade to 0. The one shape behind every scrim on both designs — see
- * TOP_SCRIM's comment. `anchor: "top"` (the default) is solid at `y` and fades out going
- * down, for scrims that sit at the top of the canvas; `anchor: "bottom"` flips that — solid
- * at `y + h` and fading out going up — for the minimal bottom scrims, which ground the
- * headshot/agent block against the bottom edge rather than fading into it.
- */
-function scrimGradient(ctx: CanvasRenderingContext2D, y: number, s: { h: number; color: string; flatAlpha: number; flatTo: number }, anchor: "top" | "bottom" = "top") {
-  const g = anchor === "top" ? ctx.createLinearGradient(0, y, 0, y + s.h) : ctx.createLinearGradient(0, y + s.h, 0, y);
-  g.addColorStop(0, `rgba(${s.color},${s.flatAlpha})`);
-  g.addColorStop(s.flatTo, `rgba(${s.color},${s.flatAlpha})`);
-  g.addColorStop(1, `rgba(${s.color},0)`);
-  return g;
-}
-
-function drawPhoto(ctx: CanvasRenderingContext2D, input: ListingInput, box: { cx: number; cy: number; w: number; h: number }, L: { width: number; height: number }) {
+function drawPhoto(ctx: CanvasRenderingContext2D, input: ListingInput, p: Box) {
+  ctx.save();
+  roundedRect(ctx, p.x, p.y, p.w, p.h, p.r);
+  ctx.clip();
   if (input.photo) {
-    const r = coverRect(input.photo, box, input.photoTransform);
+    const r = coverRect(input.photo, { cx: p.x + p.w / 2, cy: p.y + p.h / 2, w: p.w, h: p.h }, input.photoTransform);
     ctx.drawImage(input.photo, r.x, r.y, r.w, r.h);
   } else if (input.showPlaceholders) {
-    drawPhotoPlaceholder(ctx, L);
+    const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+    g.addColorStop(0, "#2F4960");
+    g.addColorStop(1, NAVY);
+    ctx.fillStyle = g;
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+    drawText(ctx, "Property photo", { x: p.x + p.w / 2, y: p.y + p.h * 0.4, size: 28, weight: 300, align: "center" }, "rgba(255,255,255,0.35)", p.w);
   }
-}
-
-/** One bordered, unfilled pill: e.g. "2 BED". Returns its drawn width. */
-function drawChip(ctx: CanvasRenderingContext2D, text: string, x: number, cy: number, style: ChipStyle) {
-  ctx.font = font(style.weight, style.size);
-  const textW = trackedWidth(ctx, text, style.tracking);
-  const w = textW + style.padX * 2;
-  const h = style.h;
-  ctx.save();
-  roundedRect(ctx, x + style.borderWidth / 2, cy - h / 2 + style.borderWidth / 2, w - style.borderWidth, h - style.borderWidth, style.radius);
-  ctx.strokeStyle = style.border;
-  ctx.lineWidth = style.borderWidth;
-  ctx.stroke();
   ctx.restore();
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  drawTracked(ctx, text, x + style.padX, cy, style.tracking, "left");
-  return w;
 }
 
-/** The bed / bath / sqft chip row — left-aligned at `anchorX` (classic, minimal story), centred on it (unused currently), or right-aligned to it (minimal post). Empty values are skipped. */
-function drawChipRow(ctx: CanvasRenderingContext2D, input: ListingInput, chips: ChipStyle & { top: number; align: "left" | "center" | "right" }, anchorX: number) {
-  const values: [string, string][] = [
-    [input.bedrooms.trim(), "BED"],
-    [input.bathrooms.trim(), "BATHROOM"],
-    [input.sqft.trim(), "SQFT"],
-  ].filter(([v]) => v) as [string, string][];
-  if (!values.length) return;
-  ctx.fillStyle = "#FFFFFF";
-  const cy = chips.top + chips.h / 2;
-  if (chips.align === "left") {
-    let x = anchorX;
-    for (const [value, label] of values) x += drawChip(ctx, `${value} ${label}`, x, cy, chips) + chips.gap;
-    return;
+function drawScrim(ctx: CanvasRenderingContext2D, stops: Stop[], width: number) {
+  const y0 = stops[0][0];
+  const y1 = stops[stops.length - 1][0];
+  const g = ctx.createLinearGradient(0, y0, 0, y1);
+  for (const [y, a] of stops) g.addColorStop((y - y0) / (y1 - y0), `rgba(${NAVY_RGB},${a})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, y0, width, y1 - y0);
+}
+
+/** Frosted glass: a blurred copy of everything drawn so far, navy tint, a white sheen from the top, a hairline. */
+function drawPanel(ctx: CanvasRenderingContext2D, p: NonNullable<Geometry["panel"]>, scale: number) {
+  const { width: cw, height: ch } = ctx.canvas;
+  const BLUR = 28;
+  ctx.save();
+  roundedRect(ctx, p.x, p.y, p.w, p.h, p.r);
+  ctx.clip();
+  if ("filter" in ctx) {
+    // Filter lengths ignore the transform, so the blur is scaled with the preview by hand.
+    ctx.filter = `blur(${BLUR * scale}px)`;
+    ctx.drawImage(ctx.canvas, 0, 0, cw, ch, 0, 0, cw / scale, ch / scale);
+    ctx.filter = "none";
   }
-  // Centred or right-aligned: measure every chip's width first so the row can be placed as a whole.
-  ctx.font = font(chips.weight, chips.size);
-  const widths = values.map(([value, label]) => trackedWidth(ctx, `${value} ${label}`, chips.tracking) + chips.padX * 2);
-  const total = widths.reduce((a, b) => a + b, 0) + chips.gap * (values.length - 1);
-  let x = chips.align === "right" ? anchorX - total : anchorX - total / 2;
-  values.forEach(([value, label], i) => {
-    drawChip(ctx, `${value} ${label}`, x, cy, chips);
-    x += widths[i] + chips.gap;
-  });
+  ctx.fillStyle = `rgba(${NAVY_RGB},${p.tint})`;
+  ctx.fillRect(p.x, p.y, p.w, p.h);
+  const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+  g.addColorStop(0, `rgba(255,255,255,${p.sheen})`);
+  g.addColorStop(0.5, `rgba(255,255,255,${p.sheen * 0.3})`);
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(p.x, p.y, p.w, p.h);
+  ctx.restore();
+  roundedRect(ctx, p.x + 0.5, p.y + 0.5, p.w - 1, p.h - 1, p.r - 0.5);
+  ctx.strokeStyle = "rgba(255,255,255,0.34)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
 }
 
-function drawHeadshot(ctx: CanvasRenderingContext2D, input: ListingInput, h: { cx: number; cy: number; r: number; border: string }, box: { cx: number; cy: number; w: number; h: number }) {
+let wordmark: { word: Path2D; dot: Path2D } | null = null;
+
+function drawWordmark(ctx: CanvasRenderingContext2D, at: { x: number; y: number }, color: string, dot: string) {
+  wordmark ??= { word: new Path2D(WORDMARK_PATH), dot: new Path2D(WORDMARK_DOT_PATH) };
+  ctx.save();
+  ctx.translate(at.x, at.y);
+  ctx.fillStyle = color;
+  ctx.fill(wordmark.word);
+  ctx.fillStyle = dot;
+  ctx.fill(wordmark.dot);
+  ctx.restore();
+}
+
+function drawHeadshot(ctx: CanvasRenderingContext2D, input: ListingInput, s: Agent["shot"], ink: Ink) {
+  const box = { cx: s.x + s.d / 2, cy: s.y + s.d / 2, w: s.d, h: s.d };
   ctx.save();
   ctx.beginPath();
-  ctx.arc(h.cx, h.cy, h.r, 0, Math.PI * 2);
+  ctx.arc(box.cx, box.cy, s.d / 2, 0, Math.PI * 2);
   ctx.clip();
   if (input.headshot) {
     const r = coverRect(input.headshot, box, input.headshotTransform);
     ctx.drawImage(input.headshot, r.x, r.y, r.w, r.h);
   } else if (input.showPlaceholders) {
-    ctx.fillStyle = "rgba(255,255,255,0.12)";
-    ctx.fillRect(h.cx - h.r, h.cy - h.r, h.r * 2, h.r * 2);
+    ctx.fillStyle = ink === ON_PHOTO ? "rgba(255,255,255,0.12)" : "rgba(26,41,66,0.1)";
+    ctx.fillRect(s.x, s.y, s.d, s.d);
   }
   ctx.restore();
-  if (input.headshot || input.showPlaceholders) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(h.cx, h.cy, h.r - 0.5, 0, Math.PI * 2);
-    ctx.strokeStyle = h.border;
+}
+
+function drawQr(ctx: CanvasRenderingContext2D, input: ListingInput, q: Geometry["qr"]) {
+  if (!input.qr && !input.showPlaceholders) return;
+  roundedRect(ctx, q.x, q.y, q.size, q.size, q.r);
+  ctx.fillStyle = input.qr ? "#FFFFFF" : "rgba(255,255,255,0.35)";
+  ctx.fill();
+  if (q.border) {
+    roundedRect(ctx, q.x + 0.5, q.y + 0.5, q.size - 1, q.size - 1, q.r - 0.5);
+    ctx.strokeStyle = q.border;
     ctx.lineWidth = 1;
     ctx.stroke();
-    ctx.restore();
   }
+  if (!input.qr) return;
+  const { w: iw, h: ih } = drawableSize(input.qr);
+  const inner = q.size - QR_PAD * 2;
+  const s = Math.min(inner / iw, inner / ih);
+  ctx.drawImage(input.qr, q.x + (q.size - iw * s) / 2, q.y + (q.size - ih * s) / 2, iw * s, ih * s);
 }
 
-function drawQr(ctx: CanvasRenderingContext2D, input: ListingInput, q: { x: number; y: number; size: number; pad: number; radius: number }) {
-  if (input.qr || input.showPlaceholders) {
-    ctx.save();
-    roundedRect(ctx, q.x, q.y, q.size, q.size, q.radius);
-    ctx.fillStyle = input.qr ? "#FFFFFF" : "rgba(255,255,255,0.35)";
-    ctx.fill();
-    ctx.restore();
-  }
-  if (input.qr) {
-    // Fit the uploaded QR image inside the tile (keeps its aspect; most permit QRs are square).
-    const { w: iw, h: ih } = drawableSize(input.qr);
-    const inner = q.size - q.pad * 2;
-    const s = Math.min(inner / iw, inner / ih);
-    const dw = iw * s;
-    const dh = ih * s;
-    ctx.drawImage(input.qr, q.x + (q.size - dw) / 2, q.y + (q.size - dh) / 2, dw, dh);
-  }
-}
-
-function classicGeometryFor(input: ListingInput) {
-  const chips = usesChips(input.variant);
-  if (input.format === "story") return chips ? LISTING_CHIPS_STORY : LISTING_STORY;
-  return chips ? LISTING_CHIPS : LISTING;
-}
-
-function minimalGeometryFor(input: ListingInput) {
-  const chips = usesChips(input.variant);
-  if (input.format === "story") return chips ? LISTING_CHIPS_MINIMAL_STORY : LISTING_MINIMAL_STORY;
-  return chips ? LISTING_CHIPS_MINIMAL : LISTING_MINIMAL;
-}
-
-function renderClassic(ctx: CanvasRenderingContext2D, input: ListingInput) {
-  const L = classicGeometryFor(input);
-  const photoBox = photoBoxOf(L);
-  drawPhoto(ctx, input, photoBox, L);
-
-  // Top scrim, so white skies don't wash out the wordmark/headline/tagline
-  ctx.fillStyle = scrimGradient(ctx, 0, L.topScrim);
-  ctx.fillRect(0, 0, L.width, L.topScrim.h);
-
-  // Wordmark + headline
-  ctx.fillStyle = L.color;
-  ctx.textBaseline = "middle";
-  ctx.font = font(L.wordmark.weight, L.wordmark.size);
-  ctx.textAlign = "center";
-  ctx.fillText(L.wordmark.text, L.wordmark.cx, L.wordmark.cy);
-
-  const headline = HEADLINES[input.variant];
-  const hf = fitLine(ctx, headline, L.headline.weight, L.headline.size, L.headline.maxWidth, L.headline.tracking);
-  ctx.font = font(L.headline.weight, hf.fontSize);
-  drawTracked(ctx, headline, L.width / 2, L.headline.cy, L.headline.tracking * (hf.fontSize / L.headline.size), "center");
-
-  // Tagline (Just Listed only) — centred directly under the headline
-  if ("tagline" in L) {
-    const tagline = input.listingLine.trim();
-    if (tagline) {
-      const f = fitLine(ctx, tagline, L.tagline.weight, L.tagline.size, L.tagline.maxWidth);
-      ctx.font = font(L.tagline.weight, f.fontSize);
-      ctx.textAlign = "center";
-      ctx.fillText(tagline, L.width / 2, L.tagline.top + L.tagline.lineHeight / 2);
-    }
-  }
-
-  // Frosted card: blurred copy of the photo clipped to the card, then tint + border
-  const c = L.card;
-  ctx.save();
-  roundedRect(ctx, c.x, c.y, c.w, c.h, c.radius);
-  ctx.clip();
-  if (input.photo && "filter" in ctx) {
-    const r = coverRect(input.photo, photoBox, input.photoTransform);
-    ctx.filter = `blur(${c.blur}px)`;
-    ctx.drawImage(input.photo, r.x, r.y, r.w, r.h);
-    ctx.filter = "none";
-  }
-  ctx.fillStyle = c.fill;
-  ctx.fillRect(c.x, c.y, c.w, c.h);
-  ctx.restore();
-  ctx.save();
-  roundedRect(ctx, c.x + 0.5, c.y + 0.5, c.w - 1, c.h - 1, c.radius - 0.5);
-  ctx.strokeStyle = c.border;
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.restore();
-
-  // Bed / bath / sqft chips (Just Listed only)
-  if ("chips" in L) drawChipRow(ctx, input, L.chips, L.col.x);
-
-  // Card text (left column)
-  ctx.fillStyle = L.color;
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-
-  const primary = primaryLine(input);
-  if (primary) {
-    const f = fitLine(ctx, primary, L.primary.weight, L.primary.size, L.col.w);
-    ctx.font = font(L.primary.weight, f.fontSize);
-    ctx.fillText(primary, L.col.x, L.primary.top + L.primary.lineHeight / 2);
-  }
-  const price = priceLine(input);
-  if (price) {
-    const f = fitLine(ctx, price, L.price.weight, L.price.size, L.col.w);
-    ctx.font = font(L.price.weight, f.fontSize);
-    ctx.fillText(price, L.col.x, L.price.top + L.price.lineHeight / 2);
-  }
-
-  ctx.fillStyle = L.divider.color;
-  ctx.fillRect(L.col.x, L.divider.y - 0.5, L.divider.w, 1);
-
-  ctx.fillStyle = L.color;
-  const name = input.agentName.trim();
-  if (name) {
-    const f = fitLine(ctx, name, L.agentName.weight, L.agentName.size, L.agentName.maxWidth);
-    ctx.font = font(L.agentName.weight, f.fontSize);
-    ctx.fillText(name, L.col.x, L.agentName.top + L.agentName.lineHeight / 2);
-  }
-  const title = input.agentTitle.trim().toUpperCase();
-  if (title) {
-    const f = fitLine(ctx, title, L.agentTitle.weight, L.agentTitle.size, L.agentTitle.maxWidth, L.agentTitle.tracking);
-    ctx.font = font(L.agentTitle.weight, f.fontSize);
-    drawTracked(ctx, title, L.col.x, L.agentTitle.top + L.agentTitle.lineHeight / 2, L.agentTitle.tracking, "left");
-  }
-
-  drawHeadshot(ctx, input, L.headshot, headshotBoxFor(input.variant, input.design, input.format));
-  drawQr(ctx, input, L.qr);
-}
-
-/** "minimal" — wordmark + agent/headshot block anchored at MINIMAL_LEFT; headline/tagline/chips/listing line/price anchored (and aligned) per `L.col`. */
-function renderMinimal(ctx: CanvasRenderingContext2D, input: ListingInput) {
-  const L = minimalGeometryFor(input);
-  const photoBox = photoBoxOf(L);
-  drawPhoto(ctx, input, photoBox, L);
-
-  // Top scrim behind the headline/tagline/chips/listing line/price, and a second, softer
-  // scrim low on the canvas grounding the headshot/agent block against the bottom edge —
-  // minimal has no card, so both ends of the text need their own contrast against the photo.
-  ctx.fillStyle = scrimGradient(ctx, 0, L.topScrim);
-  ctx.fillRect(0, 0, L.width, L.topScrim.h);
-  ctx.fillStyle = scrimGradient(ctx, L.bottomScrim.y, L.bottomScrim, "bottom");
-  ctx.fillRect(0, L.bottomScrim.y, L.width, L.bottomScrim.h);
-
-  ctx.fillStyle = L.color;
-  ctx.textBaseline = "middle";
-  ctx.textAlign = "left";
-  ctx.font = font(L.wordmark.weight, L.wordmark.size);
-  ctx.fillText(L.wordmark.text, L.wordmark.x, L.wordmark.cy);
-
-  const headline = HEADLINES[input.variant];
-  const hf = fitLine(ctx, headline, L.headline.weight, L.headline.size, L.headline.maxWidth, L.headline.tracking);
-  ctx.font = font(L.headline.weight, hf.fontSize);
-  drawTracked(ctx, headline, L.col.x, L.headline.cy, L.headline.tracking * (hf.fontSize / L.headline.size), L.col.align);
-
-  // Tagline (Just Listed only) — directly under the headline
-  if ("tagline" in L) {
-    const tagline = input.listingLine.trim();
-    if (tagline) {
-      const f = fitLine(ctx, tagline, L.tagline.weight, L.tagline.size, L.tagline.maxWidth);
-      ctx.font = font(L.tagline.weight, f.fontSize);
-      ctx.textAlign = L.col.align;
-      ctx.fillText(tagline, L.col.x, L.tagline.cy);
-    }
-  }
-
-  // Bed / bath / sqft chips (Just Listed only) — anchored to the same column
-  if ("chips" in L) drawChipRow(ctx, input, L.chips, L.col.x);
-
-  // Primary line + price — no card
-  const primary = primaryLine(input);
-  if (primary) {
-    const f = fitLine(ctx, primary, L.primary.weight, L.primary.size, L.primary.maxWidth);
-    ctx.font = font(L.primary.weight, f.fontSize);
-    ctx.textAlign = L.col.align;
-    ctx.fillText(primary, L.col.x, L.primary.cy);
-  }
-  const price = priceLine(input);
-  if (price) {
-    const f = fitLine(ctx, price, L.price.weight, L.price.size, L.price.maxWidth);
-    ctx.font = font(L.price.weight, f.fontSize);
-    ctx.textAlign = L.col.align;
-    ctx.fillText(price, L.col.x, L.price.cy);
-  }
-
-  // Agent name + designation — left-aligned, near the foot, no divider
-  const name = input.agentName.trim();
-  if (name) {
-    const f = fitLine(ctx, name, L.agentName.weight, L.agentName.size, L.agentName.maxWidth);
-    ctx.font = font(L.agentName.weight, f.fontSize);
-    ctx.textAlign = "left";
-    ctx.fillText(name, L.agentName.x, L.agentName.cy);
-  }
-  const title = input.agentTitle.trim().toUpperCase();
-  if (title) {
-    const f = fitLine(ctx, title, L.agentTitle.weight, L.agentTitle.size, L.agentTitle.maxWidth, L.agentTitle.tracking);
-    ctx.font = font(L.agentTitle.weight, f.fontSize);
-    drawTracked(ctx, title, L.agentTitle.x, L.agentTitle.cy, L.agentTitle.tracking, "left");
-  }
-
-  drawHeadshot(ctx, input, L.headshot, headshotBoxFor(input.variant, input.design, input.format));
-  drawQr(ctx, input, L.qr);
-}
+/* ---------- The post ---------- */
 
 export function renderListing(ctx: CanvasRenderingContext2D, input: ListingInput, scale = 1) {
   const { width, height } = canvasSize(input.format);
+  const G = geometryFor(input.design, input.format);
+  const { ink } = G;
   ctx.save();
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.clearRect(0, 0, width, height);
@@ -750,8 +562,56 @@ export function renderListing(ctx: CanvasRenderingContext2D, input: ListingInput
   ctx.imageSmoothingQuality = "high";
   lockText(ctx);
 
-  if (input.design === "minimal") renderMinimal(ctx, input);
-  else renderClassic(ctx, input);
+  if (G.page) {
+    ctx.fillStyle = G.page;
+    ctx.fillRect(0, 0, width, height);
+  }
+  drawPhoto(ctx, input, G.photo);
+  for (const s of G.scrims) drawScrim(ctx, s, width);
+  if (G.sheet) {
+    // Runs past the canvas foot, so only its top corners are round.
+    roundedRect(ctx, 0, G.sheet.y, width, height - G.sheet.y + G.sheet.r * 2, G.sheet.r);
+    ctx.fillStyle = PAPER;
+    ctx.fill();
+  }
+
+  const specs = specItems(input);
+  // Glass without a single spec has no tiles: the card and its heading close up over the gap.
+  const dy = G.tiles && !specs.length ? G.tiles.h + 20 : 0;
+  if (G.panel) drawPanel(ctx, { ...G.panel, y: G.panel.y + dy, h: G.panel.h - dy }, scale);
+
+  drawWordmark(ctx, G.wordmark, G.sheet ? "#FFFFFF" : ink.main, ink.dot);
+
+  const type = input.propertyType.trim();
+  const location = input.location.trim();
+  const headline = ARTWORK_HEADLINES[input.variant];
+  const down = (t: TextSpec): TextSpec => ({ ...t, y: t.y + dy });
+  /** Widest a centred or free-standing line may run: the same margin both sides. */
+  const full = width - 160;
+
+  const headlineText = G.priceFirst && location ? `${headline} in ${location}` : headline;
+  const headlineW = drawText(ctx, headlineText, down(G.headline), ink.main, full);
+  // A right-aligned price shares its row with the headline.
+  const priceMax = G.price.align === "right" ? G.price.x - (G.headline.x + headlineW) - 40 : full;
+  drawPrice(ctx, input, down(G.price), ink, priceMax);
+
+  const specTexts = specs.map((s) => `${s.value} ${s.unit}`);
+  if (G.priceFirst && type) specTexts.unshift(type);
+  const specsW = G.specs ? drawSpecRow(ctx, specTexts, G.specs, ink, G.specs.align === "right" ? 480 : full) : 0;
+  if (G.tiles && specs.length) drawTiles(ctx, specs, G.tiles, 0, ink);
+
+  if (G.line) {
+    const line = [type, location && `in ${location}`].filter(Boolean).join(" ");
+    const sharesRow = G.specs?.align === "right" && specsW > 0;
+    const right = G.specs?.align === "right" ? G.specs.x : G.tiles ? G.tiles.x + G.tiles.w : 1000;
+    drawText(ctx, line, down(G.line), ink.soft, right - G.line.x - (sharesRow ? specsW + 40 : 0));
+  }
+
+  drawHeadshot(ctx, input, G.agent.shot, ink);
+  const agentMax = G.qr.x - G.agent.x - 30;
+  drawText(ctx, input.agentName.trim(), { x: G.agent.x, y: G.agent.name.y, size: G.agent.name.size, weight: 400 }, ink.main, agentMax);
+  drawText(ctx, input.agentTitle.trim().toUpperCase(), { x: G.agent.x, y: G.agent.title.y, size: 20, weight: 500, ls: 0.12 }, ink.title, agentMax);
+  drawQr(ctx, input, G.qr);
 
   ctx.restore();
 }
