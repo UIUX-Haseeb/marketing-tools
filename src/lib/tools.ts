@@ -144,6 +144,15 @@ export const TOOLS: ToolDef[] = [
     icon: "ScanQrCode",
     component: () => import("@/tools/qr-code-directory"),
   },
+  {
+    slug: "photo-prompt",
+    name: "Photo Placement Prompt",
+    description: "Ready-made prompt for Claude that frames a design around your photo's focal point — fill in, copy, paste.",
+    teams: ["MARKETING", "AGENTS"],
+    category: "kits",
+    icon: "Focus",
+    component: () => import("@/tools/photo-prompt"),
+  },
 
   // ── Everyone ──────────────────────────────────────────────────────────
   {
