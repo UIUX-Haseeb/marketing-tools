@@ -4,6 +4,7 @@ Entries: `just-sold.tsx`, `just-listed.tsx`, `just-rented.tsx`, `for-sale.tsx` (
 different `variant`). All four draw the same fields on the same layouts; the variant only changes the
 headline ("Just listed" — sentence case on the artwork) and adds "/year" to the Just Rented price.
 Editor: `listing-editor.tsx`. Renderer + geometry: `listing.ts`. Wordmark and Dirham symbol paths: `marks.ts`.
+Glass blur: `blur.ts` (done on the pixels, because Safari has no canvas `filter`).
 
 **Seven DESIGNS × two FORMATS, both picked in the form.** `post` is 4:5 (1080 × 1350), `story` is 9:16
 (1080 × 1920).

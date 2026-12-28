@@ -20,6 +20,7 @@
 import { POST_FONT_STACK } from "@/tools/_shared/font";
 import type { Drawable, PhotoTransform } from "@/tools/_shared/render";
 import { drawableSize } from "@/tools/_shared/render";
+import { blurBehind } from "./blur";
 import { DIRHAM, DIRHAM_PATH, WORDMARK_DOT_PATH, WORDMARK_PATH } from "./marks";
 
 export type ListingVariant = "just-sold" | "just-listed" | "just-rented" | "for-sale";
@@ -474,19 +475,14 @@ function drawScrim(ctx: CanvasRenderingContext2D, stops: Stop[], width: number) 
   ctx.fillRect(0, y0, width, y1 - y0);
 }
 
+const GLASS_BLUR = 28;
+
 /** Frosted glass: a blurred copy of everything drawn so far, navy tint, a white sheen from the top, a hairline. */
 function drawPanel(ctx: CanvasRenderingContext2D, p: NonNullable<Geometry["panel"]>, scale: number) {
-  const { width: cw, height: ch } = ctx.canvas;
-  const BLUR = 28;
   ctx.save();
   roundedRect(ctx, p.x, p.y, p.w, p.h, p.r);
   ctx.clip();
-  if ("filter" in ctx) {
-    // Filter lengths ignore the transform, so the blur is scaled with the preview by hand.
-    ctx.filter = `blur(${BLUR * scale}px)`;
-    ctx.drawImage(ctx.canvas, 0, 0, cw, ch, 0, 0, cw / scale, ch / scale);
-    ctx.filter = "none";
-  }
+  blurBehind(ctx, p, GLASS_BLUR, scale);
   ctx.fillStyle = `rgba(${NAVY_RGB},${p.tint})`;
   ctx.fillRect(p.x, p.y, p.w, p.h);
   const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
