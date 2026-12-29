@@ -119,4 +119,4 @@ The pop-out and the list follow the same rule (no bed / bath boxes on commercial
 
 ## Download in Safari
 
-Safari draws a page before the pictures inside it are ready, so a first download had blank photos. `drawInSafari` in `exporter.ts` redraws each page until every picture shows, and stops with an error rather than saving a blank one. Keep it when moving the tool to the portal.
+Safari draws a page before the pictures inside it are decoded, so a first download had blank photos. `drawNode` (`_shared/draw-node.ts`, used by every HTML-artwork tool) makes it decode them as it draws. Take that file along when moving the tool to the portal.

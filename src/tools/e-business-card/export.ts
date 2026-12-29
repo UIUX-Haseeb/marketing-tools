@@ -3,7 +3,8 @@
  * the Project Booklet do), 1080 × 1920 at 1×. Pictures must be same-origin or data: URLs to be
  * drawn — the cover and wordmarks are in public/, uploads are data URLs.
  */
-import { getFontEmbedCSS, toCanvas } from "html-to-image";
+import { getFontEmbedCSS } from "html-to-image";
+import { drawNode } from "@/tools/_shared/draw-node";
 
 async function picturesReady(root: HTMLElement) {
   const imgs = Array.from(root.querySelectorAll("img"));
@@ -29,7 +30,7 @@ export async function cardBlob(node: HTMLElement, w: number, h: number) {
     throw err;
   });
   const fontEmbedCSS = await fontCss;
-  const canvas = await toCanvas(node, { width: w, height: h, pixelRatio: 1, fontEmbedCSS, cacheBust: false, style: { transform: "none" } });
+  const canvas = await drawNode(node, { w, h, pixelRatio: 1, fontEmbedCSS, style: { transform: "none" } });
   return new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("The card couldn’t be turned into an image."))), "image/png"));
 }
 

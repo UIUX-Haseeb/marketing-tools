@@ -38,7 +38,7 @@ Then satisfy the small **host contract** below and mount the tool's `index.tsx` 
 | `@/lib/demo/employees` → `EMPLOYEES`, `listEmployees()` | employee list (name, designation, DOB, photo) | demo data | **your CRM** — keep the `Employee` type from `src/lib/demo/types.ts` |
 | `@/lib/store` → `logGeneratedPost` | post log | localStorage | **your API** — same signature |
 | `lucide-react` | icons | npm | npm |
-| `html-to-image` | draws the booklet's HTML pages and the event artwork to canvas for download (`project-booklet/`, `events/`) | npm | npm |
+| `html-to-image` | draws the booklet's HTML pages and the event artwork to canvas for download (`_shared/draw-node.ts`, which also works around Safari leaving photos blank; used by `project-booklet/`, `events/`, `e-business-card/`, `secondary-brochure/`) | npm | npm |
 | `node-html-parser` | parses project pages in `project-booklet/scrape.ts` — used by `npm run snapshot` only, never in the browser | npm | npm (or drop it with the snapshot script) |
 
 Fonts: `_shared/font.ts` registers Google Sans Flex (300, 400-subset, 500) under a private family name via the FontFace API and refuses to export if a substitute font is detected. Keep the three woff2 files reachable at `/tools/_shared/fonts/` (or change `POST_FONT_URL` / `EXTRA_FACES`).

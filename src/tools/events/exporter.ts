@@ -3,7 +3,8 @@
  * Booklet does) at 2×, so the 1143 × 420 banner saves as 2286 × 840. Pictures must be
  * same-origin or data: URLs to be drawn — the library photos are in public/, uploads are data URLs.
  */
-import { getFontEmbedCSS, toCanvas } from "html-to-image";
+import { getFontEmbedCSS } from "html-to-image";
+import { drawNode } from "@/tools/_shared/draw-node";
 
 async function picturesReady(root: HTMLElement) {
   const imgs = Array.from(root.querySelectorAll("img"));
@@ -31,7 +32,7 @@ export async function artworkBlob(node: HTMLElement, w: number, h: number, pixel
     throw err;
   });
   const fontEmbedCSS = await fontCss;
-  const canvas = await toCanvas(node, { width: w, height: h, pixelRatio, fontEmbedCSS, cacheBust: false });
+  const canvas = await drawNode(node, { w, h, pixelRatio, fontEmbedCSS });
   return new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("The artwork couldn’t be turned into an image."))), "image/png"));
 }
 

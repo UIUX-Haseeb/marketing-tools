@@ -6,7 +6,8 @@
  * Pictures must be same-origin to be drawn: the saved projects' pictures are files in public/
  * (projects/index.ts), and uploads are blob: URLs.
  */
-import { getFontEmbedCSS, toCanvas } from "html-to-image";
+import { getFontEmbedCSS } from "html-to-image";
+import { drawNode } from "@/tools/_shared/draw-node";
 import { makeZip, zipSafeName } from "./zip";
 
 export type Frame = { node: HTMLElement; w: number; h: number; name: string };
@@ -41,7 +42,7 @@ export async function drawFrames(frames: Frame[], pixelRatio: number, onPage?: (
   for (let i = 0; i < frames.length; i++) {
     onPage?.(i + 1, frames.length);
     const f = frames[i];
-    out.push(await toCanvas(f.node, { width: f.w, height: f.h, pixelRatio, fontEmbedCSS, cacheBust: false }));
+    out.push(await drawNode(f.node, { w: f.w, h: f.h, pixelRatio, fontEmbedCSS }));
   }
   return out;
 }

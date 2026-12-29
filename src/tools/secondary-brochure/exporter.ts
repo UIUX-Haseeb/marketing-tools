@@ -5,7 +5,8 @@
  * Pictures must be same-origin to be drawn: the listings' pictures are files in public/
  * (real/index.ts), and uploads are blob: URLs.
  */
-import { getFontEmbedCSS, toCanvas, toSvg } from "html-to-image";
+import { getFontEmbedCSS } from "html-to-image";
+import { drawNode } from "@/tools/_shared/draw-node";
 
 export type Frame = { node: HTMLElement; w: number; h: number; name: string };
 
@@ -31,72 +32,6 @@ export async function picturesReady(root: HTMLElement) {
   await document.fonts?.ready;
 }
 
-/** Safari, and every browser on an iPhone or iPad. */
-const isWebKit = () => /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg|Android/.test(navigator.userAgent);
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-function imageOf(src: string) {
-  return new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("The page couldn’t be drawn."));
-    img.src = src;
-  });
-}
-
-/** A small copy of one part of a canvas, to compare. */
-function sample(canvas: HTMLCanvasElement, r: { x: number; y: number; w: number; h: number }) {
-  const c = document.createElement("canvas");
-  c.width = c.height = 24;
-  const g = c.getContext("2d", { willReadFrequently: true })!;
-  g.drawImage(canvas, r.x, r.y, r.w, r.h, 0, 0, 24, 24);
-  return g.getImageData(0, 0, 24, 24).data;
-}
-
-/**
- * Safari says a page is ready before the pictures inside it are, so the first drawing has empty
- * boxes. Here the page is also drawn without its pictures; it is redrawn until every picture's
- * place looks different from that. If one never shows, it throws: no brochure with blank photos.
- */
-async function drawInSafari({ node, w, h }: Frame, k: number, fontEmbedCSS: string) {
-  const url = await toSvg(node, { width: w, height: h, fontEmbedCSS, cacheBust: false });
-  const head = url.slice(0, url.indexOf(",") + 1);
-  const bare = decodeURIComponent(url.slice(head.length))
-    .replace(/src="data:image\/[^"]*"/g, 'src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="')
-    .replace(/url\((&quot;|")data:image\/.*?\1\)/g, "none");
-  const box = node.getBoundingClientRect();
-  const z = (w * k) / box.width;
-  const places = [node, ...Array.from(node.querySelectorAll<HTMLElement>("*"))]
-    .filter((el) => (el instanceof HTMLImageElement ? el.naturalWidth > 0 : getComputedStyle(el).backgroundImage.includes("url(")))
-    .map((el) => {
-      // only what is on the page: a picture can be larger than its frame
-      const r = el.getBoundingClientRect();
-      const x = Math.max(r.left, box.left);
-      const y = Math.max(r.top, box.top);
-      return { x: (x - box.left) * z, y: (y - box.top) * z, w: (Math.min(r.right, box.right) - x) * z, h: (Math.min(r.bottom, box.bottom) - y) * z };
-    })
-    .filter((r) => r.w > 1 && r.h > 1);
-
-  const canvas = document.createElement("canvas");
-  canvas.width = w * k;
-  canvas.height = h * k;
-  const g = canvas.getContext("2d")!;
-  const draw = (img: HTMLImageElement) => {
-    g.clearRect(0, 0, canvas.width, canvas.height);
-    g.drawImage(img, 0, 0, canvas.width, canvas.height);
-  };
-  draw(await imageOf(head + encodeURIComponent(bare)));
-  let left = places.map((r) => ({ r, empty: sample(canvas, r) }));
-  const img = await imageOf(url);
-  for (let i = 0; i < 40; i++) {
-    draw(img);
-    left = left.filter(({ r, empty }) => !sample(canvas, r).some((v, n) => Math.abs(v - empty[n]) > 3));
-    if (!left.length) return canvas;
-    await wait(i < 10 ? 100 : 250);
-  }
-  throw new Error("A picture didn’t appear on the page.");
-}
-
 /** One drawn page: its JPEG and size in pixels. */
 export type PageImage = { jpeg: Uint8Array; w: number; h: number };
 
@@ -109,7 +44,7 @@ export async function drawFrames(frames: Frame[], pixelRatio: number, onPage?: (
   for (let i = 0; i < frames.length; i++) {
     onPage?.(i + 1, frames.length);
     const f = frames[i];
-    const canvas = isWebKit() ? await drawInSafari(f, pixelRatio, fontEmbedCSS) : await toCanvas(f.node, { width: f.w, height: f.h, pixelRatio, fontEmbedCSS, cacheBust: false });
+    const canvas = await drawNode(f.node, { w: f.w, h: f.h, pixelRatio, fontEmbedCSS });
     out.push({ jpeg: new Uint8Array(await (await blobOf(canvas, "image/jpeg", quality)).arrayBuffer()), w: canvas.width, h: canvas.height });
     canvas.width = canvas.height = 0;
   }
