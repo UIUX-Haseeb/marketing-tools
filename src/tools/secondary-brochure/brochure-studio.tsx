@@ -313,9 +313,9 @@ export function BrochureStudio({ items, setItems, leftOut, layout, setLayout }: 
         <p className={cn("text-xs", soft)}>A PDF brochure made from the listing, with the agent’s details at the end.</p>
       </div>
 
-      {/* Wider than the site's column, so each page can be read. Drop the lg:left / w / translate where the tool already has the full width. */}
-      <div className="relative grid items-start gap-4 lg:left-1/2 lg:w-[min(100vw-64px,1340px)] lg:-translate-x-1/2 lg:grid-cols-[340px_minmax(0,1fr)]">
-        <aside className={cn(card, "p-5")}>
+      <div className="grid items-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
+        {/* Stays in view beside the pages; taller than the window, it scrolls on its own. */}
+        <aside className={cn(card, "p-5 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto [scrollbar-width:thin]")}>
           <Section
             title="Design"
             help={
@@ -427,7 +427,7 @@ export function BrochureStudio({ items, setItems, leftOut, layout, setLayout }: 
               Pick a listing on the left to see its brochure here.
             </p>
           ) : (
-            <div className={"mx-auto grid max-w-[960px] gap-8 p-5"}>
+            <div className={"mx-auto grid max-w-[680px] gap-8 p-5"}>
               {pages.map((p, i) => (
                 <figure key={p.key} className="space-y-1.5">
                   <Scaled className="rounded-md shadow-[0_1px_6px_rgba(20,28,48,0.18)]">{p.node}</Scaled>

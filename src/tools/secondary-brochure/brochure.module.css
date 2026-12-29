@@ -143,7 +143,8 @@
 .closing .top { z-index: 1; }
 .closing .ask { left: 0; right: 0; top: 0; height: 1380px; border-radius: 0; background: none; }
 .closing .bridge { top: 225px; height: 980px; bottom: auto; background-size: auto 980px; background-position: 60% 0; }
-.closing .veil { top: 225px; height: 980px; bottom: auto; background: linear-gradient(var(--bg) 0, var(--off) 360px, var(--off) 660px, var(--bg) 925px), linear-gradient(var(--tint), var(--tint)); }
+/* A little larger than the photo, so its edge never shows as a hairline when the page is scaled. */
+.closing .veil { top: 215px; height: 1000px; bottom: auto; background: linear-gradient(var(--bg) 14px, var(--off) 370px, var(--off) 670px, var(--bg) 935px), linear-gradient(var(--tint), var(--tint)); }
 .closing .askk { left: 94px; top: 184px; font-size: 20px; line-height: 28px; }
 .closing .h { left: 88px; top: 220px; font-size: 122px; line-height: 146px; letter-spacing: -0.03em; }
 .closing .body { left: 94px; top: 384px; font-size: 31px; line-height: 46px; }
