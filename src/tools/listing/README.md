@@ -11,8 +11,8 @@ Glass blur: `blur.ts` (done on the pixels, because Safari has no canvas `filter`
 
 | Design | Layout |
 | --- | --- |
-| `plain` | Full photo, everything bottom left on a navy fade |
-| `between` | Wordmark + headline centred at the top, details bottom left, agent + QR in a glass bar |
+| `plain` | Details over a fade: headline and location on the left, price and specs across from them, agent + QR below |
+| `between` | Wordmark + headline centred at the top; price on the left with location and specs across from it, agent + QR in a glass bar |
 | `glass` | One frosted card; bed / bath / sq.ft. as three tiles |
 | `paper-frame` | Paper page, rounded photo, navy text, orange full stop in the wordmark |
 | `paper-sheet` | Full photo with a paper sheet over its foot |
@@ -54,3 +54,5 @@ Depends on: `_shared/` (font, render helpers, export, `PhotoDropzone`, `Counter`
 How both work, and what the portal needs for them: `secondary-brochure/README.md` ("Watermarks", "Small photos"). Just Listed therefore also needs that tool's `real/`, `upscale/` and `types.ts`, and its files in `public/tools/secondary-brochure/`.
 
 **Photo placement and overlay size (29 December 2026, all four post tools).** The text, cards and fades were made smaller than in the approved PDFs so more of the photo shows. The photo is fitted to the clear part of the design (`photo` in `geometryFor`), not the whole canvas, and a blurred copy of it carries on behind the text. `focal.ts` finds the photo's main part (detail and colour, leaning to the middle; a guess, not object recognition) and `focalTransform` moves the crop there. Dragging or resizing overrides it; Reset returns to it. The Size slider goes down to `wholeZoom`, where the whole photo shows. The QR code stays 187 px: at 171 px inside its padding each square is exactly 3 px, and smaller ones did not always scan.
+
+Lines keep clear space between them, and details sit side by side instead of stacked, so the overlay stays low.

@@ -148,7 +148,7 @@ const footScrim = (from: number, end: number): Stop[] => [[from, 0], [from + 90,
 const glassScrim = (from: number, end: number): Stop[] => [[from - 120, 0], [end, 0.25]];
 
 /** The agent row, centred on the QR beside it: `qrY` is the QR's top. */
-const agentRow = (x: number, qrY: number): Agent => ({ shot: { x, y: qrY + 36, d: 116 }, x: x + 138, name: { y: qrY + 92, size: 32 }, title: { y: qrY + 122 } });
+const agentRow = (x: number, qrY: number): Agent => ({ shot: { x, y: qrY + 36, d: 116 }, x: x + 138, name: { y: qrY + 89, size: 32 }, title: { y: qrY + 125 } });
 
 function geometryFor(design: ListingDesign, format: ListingFormat): Geometry {
   const story = format === "story";
@@ -162,49 +162,49 @@ function geometryFor(design: ListingDesign, format: ListingFormat): Geometry {
   switch (design) {
     case "plain":
       return {
-        ink: ON_PHOTO, photo: clear(960), scrims: [top, footScrim(740 + d, H)],
+        ink: ON_PHOTO, photo: clear(940), scrims: [top, footScrim(710 + d, H)],
         wordmark: { x: 80, y: markY },
-        headline: { x: 75, y: 1004 + d, size: 112, weight: 300, ls: -0.025 },
-        line: { x: 80, y: 1054 + d, size: 30, weight: 400 },
-        price: { x: 80, y: 1118 + d, size: 52, weight: 400, ls: -0.015 },
-        specs: { x: 80, y: 1161 + d, size: 26, align: "left", gap: 19, up: 22, h: 28 },
-        agent: { shot: { x: 80, y: 1192 + d, d: 88 }, x: 188, name: { y: 1232 + d, size: 27 }, title: { y: 1261 + d } },
+        headline: { x: 76, y: 986 + d, size: 96, weight: 300, ls: -0.025 },
+        line: { x: 80, y: 1046 + d, size: 29, weight: 400 },
+        price: { x: 1000, y: 986 + d, size: 54, weight: 400, ls: -0.018, align: "right" },
+        specs: { x: 1000, y: 1045 + d, size: 26, align: "right", gap: 17, up: 22, h: 28 },
+        agent: agentRow(80, 1093 + d),
         qr: { x: 813, y: 1093 + d, size: QR_SIZE, r: 12 },
       };
     case "between":
       return {
-        ink: ON_PHOTO, photo: clear(960), scrims: [topScrim(markY + 150, markY + 360), footScrim(730 + d, H)],
+        ink: ON_PHOTO, photo: clear(960), scrims: [topScrim(markY + 166, markY + 376), footScrim(730 + d, H)],
         panel: { x: 80, y: 1069 + d, w: 920, h: 211, r: 40, tint: 0.35, sheen: 0.1 },
         wordmark: { x: 435, y: markY },
-        headline: { x: 540, y: markY + 142, size: 100, weight: 300, ls: -0.025, align: "center" },
-        line: { x: 80, y: 929 + d, size: 29, weight: 400 },
-        price: { x: 80, y: 996 + d, size: 62, weight: 400, ls: -0.02 },
-        specs: { x: 80, y: 1042 + d, size: 26, align: "left", gap: 20, up: 22, h: 28 },
+        headline: { x: 540, y: markY + 158, size: 100, weight: 300, ls: -0.025, align: "center" },
+        line: { x: 1000, y: 965 + d, size: 29, weight: 400, align: "right" },
+        price: { x: 80, y: 1004 + d, size: 66, weight: 400, ls: -0.02 },
+        specs: { x: 1000, y: 1018 + d, size: 26, align: "right", gap: 17, up: 22, h: 28 },
         agent: agentRow(104, 1081 + d),
         qr: { x: 801, y: 1081 + d, size: QR_SIZE, r: 24 },
       };
     case "glass":
       return {
-        ink: ON_PHOTO, photo: clear(940), scrims: [top, glassScrim(834 + d, H)],
-        panel: { x: 60, y: 834 + d, w: 960, h: 456, r: 48, tint: 0.52, sheen: 0.165 },
+        ink: ON_PHOTO, photo: clear(910), scrims: [top, glassScrim(800 + d, H)],
+        panel: { x: 60, y: 800 + d, w: 960, h: 494, r: 48, tint: 0.52, sheen: 0.165 },
         wordmark: { x: 80, y: markY },
-        headline: { x: 97, y: 925 + d, size: 74, weight: 300, ls: -0.025 },
-        price: { x: 980, y: 925 + d, size: 50, weight: 400, ls: -0.018, align: "right" },
-        line: { x: 100, y: 966 + d, size: 28, weight: 400 },
-        tiles: { x: 100, y: 988 + d, w: 880, h: 74, gap: 14, r: 18 },
-        agent: agentRow(100, 1077 + d),
-        qr: { x: 793, y: 1077 + d, size: QR_SIZE, r: 12 },
+        headline: { x: 97, y: 896 + d, size: 74, weight: 300, ls: -0.025 },
+        price: { x: 980, y: 896 + d, size: 50, weight: 400, ls: -0.018, align: "right" },
+        line: { x: 100, y: 950 + d, size: 28, weight: 400 },
+        tiles: { x: 100, y: 982 + d, w: 880, h: 60, gap: 14, r: 18 },
+        agent: agentRow(100, 1074 + d),
+        qr: { x: 793, y: 1074 + d, size: QR_SIZE, r: 12 },
       };
     case "paper-frame": {
       const down = story ? 520 : 0;
       const photoY = story ? 184 : 130;
       return {
-        ink: ON_PAPER, page: PAPER, photo: { x: 60, y: photoY, w: 960, h: 956 + down - photoY, r: 48 }, scrims: [],
+        ink: ON_PAPER, page: PAPER, photo: { x: 60, y: photoY, w: 960, h: 920 + down - photoY, r: 48 }, scrims: [],
         wordmark: { x: 60, y: story ? 100 : 56 },
-        headline: { x: 56, y: 1046 + down, size: 90, weight: 300, ls: -0.025 },
-        price: { x: 1020, y: 1046 + down, size: 54, weight: 400, ls: -0.018, align: "right" },
-        line: { x: 60, y: 1093 + down, size: 28, weight: 400 },
-        specs: { x: 1020, y: 1092 + down, size: 26, align: "right", gap: 17, up: 22, h: 28 },
+        headline: { x: 56, y: 1020 + down, size: 90, weight: 300, ls: -0.025 },
+        price: { x: 1020, y: 1020 + down, size: 54, weight: 400, ls: -0.018, align: "right" },
+        line: { x: 60, y: 1078 + down, size: 28, weight: 400 },
+        specs: { x: 1020, y: 1077 + down, size: 26, align: "right", gap: 17, up: 22, h: 28 },
         agent: agentRow(60, 1116 + down),
         qr: { x: 833, y: 1116 + down, size: QR_SIZE, r: 12, border: "rgba(26,41,66,0.16)" },
       };
@@ -212,35 +212,35 @@ function geometryFor(design: ListingDesign, format: ListingFormat): Geometry {
     case "paper-sheet": {
       const down = story ? 510 : 0;
       return {
-        ink: { ...ON_PAPER, dot: "#FFFFFF" }, photo: { x: 0, y: 0, w: 1080, h: 946 + down + 56, r: 0 }, scrims: [top], sheet: { y: 946 + down, r: 56 },
+        ink: { ...ON_PAPER, dot: "#FFFFFF" }, photo: { x: 0, y: 0, w: 1080, h: 908 + down + 56, r: 0 }, scrims: [top], sheet: { y: 908 + down, r: 56 },
         wordmark: { x: 435, y: markY },
-        headline: { x: 76, y: 1050 + down, size: 92, weight: 300, ls: -0.025 },
-        price: { x: 1000, y: 1050 + down, size: 54, weight: 400, ls: -0.018, align: "right" },
-        line: { x: 80, y: 1097 + down, size: 28, weight: 400 },
-        specs: { x: 1000, y: 1096 + down, size: 26, align: "right", gap: 17, up: 22, h: 28 },
+        headline: { x: 76, y: 1022 + down, size: 92, weight: 300, ls: -0.025 },
+        price: { x: 1000, y: 1022 + down, size: 54, weight: 400, ls: -0.018, align: "right" },
+        line: { x: 80, y: 1080 + down, size: 28, weight: 400 },
+        specs: { x: 1000, y: 1079 + down, size: 26, align: "right", gap: 17, up: 22, h: 28 },
         agent: agentRow(80, 1120 + down),
         qr: { x: 813, y: 1120 + down, size: QR_SIZE, r: 12 },
       };
     }
     case "price-first":
       return {
-        ink: ON_PHOTO, photo: clear(960), scrims: [top, footScrim(740 + d, H)], priceFirst: true,
+        ink: ON_PHOTO, photo: clear(920), scrims: [top, footScrim(690 + d, H)], priceFirst: true,
         wordmark: { x: 435, y: markY },
-        headline: { x: 540, y: 936 + d, size: 40, weight: 300, ls: -0.01, align: "center" },
-        price: { x: 540, y: 1043 + d, size: 116, weight: 300, ls: -0.03, align: "center" },
-        specs: { x: 540, y: 1093 + d, size: 28, align: "center", gap: 21, up: 24, h: 30 },
+        headline: { x: 540, y: 878 + d, size: 40, weight: 300, ls: -0.01, align: "center" },
+        price: { x: 540, y: 1002 + d, size: 110, weight: 300, ls: -0.03, align: "center" },
+        specs: { x: 540, y: 1064 + d, size: 28, align: "center", gap: 21, up: 24, h: 30 },
         agent: agentRow(80, 1113 + d),
         qr: { x: 813, y: 1113 + d, size: QR_SIZE, r: 12 },
       };
     case "slim-glass":
       return {
-        ink: ON_PHOTO, photo: clear(1010), scrims: [top, glassScrim(912 + d, H)],
-        panel: { x: 60, y: 912 + d, w: 960, h: 378, r: 48, tint: 0.52, sheen: 0.165 },
+        ink: ON_PHOTO, photo: clear(980), scrims: [top, glassScrim(874 + d, H)],
+        panel: { x: 60, y: 874 + d, w: 960, h: 420, r: 48, tint: 0.52, sheen: 0.165 },
         wordmark: { x: 435, y: markY },
-        headline: { x: 97, y: 1008 + d, size: 82, weight: 300, ls: -0.025 },
-        price: { x: 980, y: 1008 + d, size: 52, weight: 400, ls: -0.018, align: "right" },
-        line: { x: 100, y: 1051 + d, size: 28, weight: 400 },
-        specs: { x: 980, y: 1050 + d, size: 26, align: "right", gap: 17, up: 22, h: 28 },
+        headline: { x: 97, y: 972 + d, size: 82, weight: 300, ls: -0.025 },
+        price: { x: 980, y: 972 + d, size: 52, weight: 400, ls: -0.018, align: "right" },
+        line: { x: 100, y: 1032 + d, size: 28, weight: 400 },
+        specs: { x: 980, y: 1031 + d, size: 26, align: "right", gap: 17, up: 22, h: 28 },
         agent: agentRow(100, 1074 + d),
         qr: { x: 793, y: 1074 + d, size: QR_SIZE, r: 12 },
       };
@@ -437,8 +437,13 @@ function drawTiles(ctx: CanvasRenderingContext2D, items: ReturnType<typeof specI
     ctx.strokeStyle = "rgba(255,255,255,0.3)";
     ctx.lineWidth = 1;
     ctx.stroke();
-    drawText(ctx, item.value, { x: x + w / 2, y: y + 34, size: 28, weight: 400, align: "center" }, ink.main, w - 24);
-    drawText(ctx, item.label, { x: x + w / 2, y: y + 59, size: 18, weight: 400, align: "center" }, ink.soft, w - 24);
+    // Number and label side by side, centred together.
+    ctx.font = font(400, 28);
+    const valueW = textWidth(ctx, item.value, 0);
+    ctx.font = font(400, 24);
+    const left = x + (w - valueW - 10 - textWidth(ctx, item.label, 0)) / 2;
+    drawText(ctx, item.value, { x: left, y: y + 40, size: 28, weight: 400 }, ink.main, w - 24);
+    drawText(ctx, item.label, { x: left + valueW + 10, y: y + 40, size: 24, weight: 400 }, ink.soft, w - 24);
   });
 }
 
@@ -633,19 +638,24 @@ export function renderListing(ctx: CanvasRenderingContext2D, input: ListingInput
   const headlineText = G.priceFirst && location ? `${headline} in ${location}` : headline;
   const headlineW = drawText(ctx, headlineText, down(G.headline), ink.main, full);
   // A right-aligned price shares its row with the headline.
-  const priceMax = G.price.align === "right" ? G.price.x - (G.headline.x + headlineW) - 40 : full;
+  const priceMax = G.price.align === "right" ? G.price.x - (G.headline.x + headlineW) - 40 : G.line?.align === "right" ? 470 : full;
   drawPrice(ctx, input, down(G.price), ink, priceMax);
 
   const specTexts = specs.map((s) => `${s.value} ${s.unit}`);
   if (G.priceFirst && type) specTexts.unshift(type);
-  const specsW = G.specs ? drawSpecRow(ctx, specTexts, G.specs, ink, G.specs.align === "right" ? 480 : full) : 0;
+  const specsW = G.specs ? drawSpecRow(ctx, specTexts, G.specs, ink, G.specs.align === "right" ? 430 : full) : 0;
   if (G.tiles && specs.length) drawTiles(ctx, specs, G.tiles, 0, ink);
 
   if (G.line) {
     const line = [type, location && `in ${location}`].filter(Boolean).join(" ");
-    const sharesRow = G.specs?.align === "right" && specsW > 0;
-    const right = G.specs?.align === "right" ? G.specs.x : G.tiles ? G.tiles.x + G.tiles.w : 1000;
-    drawText(ctx, line, down(G.line), ink.soft, right - G.line.x - (sharesRow ? specsW + 40 : 0));
+    if (G.line.align === "right") {
+      // between: stacked over the specs, across from the price.
+      drawText(ctx, line, down(G.line), ink.soft, 430);
+    } else {
+      const sharesRow = G.specs?.align === "right" && specsW > 0;
+      const right = G.specs?.align === "right" ? G.specs.x : G.tiles ? G.tiles.x + G.tiles.w : 1000;
+      drawText(ctx, line, down(G.line), ink.soft, right - G.line.x - (sharesRow ? specsW + 40 : 0));
+    }
   }
 
   drawHeadshot(ctx, input, G.agent.shot, ink);
