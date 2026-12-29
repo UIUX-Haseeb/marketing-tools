@@ -51,11 +51,12 @@
 .deal { position: absolute; right: 92px; top: 96px; font-size: 20px; line-height: 28px; margin-right: -0.1em; color: #fff; }
 
 /* ── footers ── */
-.foot { position: absolute; left: 92px; right: 92px; top: 1659px; border-top: 2px solid var(--hair); padding-top: 20px; display: flex; flex-wrap: wrap; justify-content: space-between; font-size: 17px; line-height: 21px; color: var(--label); }
+.foot { position: absolute; left: 92px; right: 92px; top: 1640px; border-top: 2px solid var(--hair); padding-top: 24px; display: grid; grid-template-columns: auto auto; justify-content: space-between; row-gap: 7px; white-space: nowrap; font-size: 17px; line-height: 21px; color: var(--label); }
 .navy .foot { color: var(--soft); }
-.foot small { flex: 0 0 100%; font-size: 15px; line-height: 19px; margin-top: 7px; }
+.foot > :nth-child(even) { text-align: right; }
+.foot small { font-size: 15px; line-height: 19px; }
 .wide .foot { left: 150px; right: 150px; top: 1645px; border: 0; padding: 0; font-size: 16px; line-height: 20px; }
-.wide .foot small { font-size: 14.5px; line-height: 18px; margin-top: 6px; }
+.wide .foot small { font-size: 14.5px; line-height: 18px; }
 .folio { position: absolute; left: 150px; right: 150px; top: 1659px; display: flex; justify-content: space-between; font-size: 17px; line-height: 21px; color: var(--label); }
 
 /* ── figures, details, bullets, copy ── */
@@ -97,10 +98,11 @@
 .t2shade { position: absolute; inset: 0; background: linear-gradient(rgba(26, 41, 66, 0.86) 0, rgba(26, 41, 66, 0.62) 480px, rgba(26, 41, 66, 0) 860px), linear-gradient(to top, #1a2942 60px, rgba(26, 41, 66, 0.86) 330px, rgba(26, 41, 66, 0) 800px); }
 .t2tags { position: absolute; left: 92px; right: 92px; top: 228px; font-weight: 400; letter-spacing: -0.02em; }
 .t2tags .one { font-size: calc(78px * var(--k, 1)); line-height: 97px; margin-bottom: -9.5px; }
-.t2where { position: absolute; left: 92px; width: 620px; top: 1501px; }
+/* Two lines against the price: the lower one shares its baseline. */
+.t2where { position: absolute; left: 92px; width: 600px; top: 1490px; }
 .t2where .one { font-size: calc(19px * var(--k, 1)); line-height: 28px; }
-.t2where p { font-size: 26px; line-height: 33px; margin-top: 9px; }
-.t2price { position: absolute; right: 92px; top: 1509px; font-size: 52px; line-height: 65px; letter-spacing: -0.02em; white-space: nowrap; }
+.t2where p { font-size: 32px; line-height: 40px; margin-top: 10px; white-space: nowrap; }
+.t2price { position: absolute; right: 92px; top: 1501px; font-size: 60px; line-height: 75px; letter-spacing: -0.02em; white-space: nowrap; }
 .t2title { position: absolute; left: 92px; right: 92px; top: 972px; font-weight: 400; letter-spacing: -0.015em; }
 .t2title .one { font-size: calc(46px * var(--k, 1)); line-height: 58px; }
 .t2figs { top: 1060px; height: 112px; padding-top: 25px; }
@@ -137,7 +139,7 @@
 .ask { position: absolute; left: 92px; top: 251px; font-size: 23px; line-height: 29px; color: var(--gold); }
 .keys { position: absolute; left: 92px; top: 311px; font-weight: 400; font-size: 132px; line-height: 145px; letter-spacing: -0.02em; white-space: nowrap; }
 .help { position: absolute; left: 92px; top: 631px; font-size: 34px; line-height: 48px; color: var(--soft); white-space: nowrap; }
-.services { position: absolute; left: 92px; top: 1185px; width: 577px; display: grid; gap: 13px; }
+.services { position: absolute; left: 92px; top: 1161px; width: 577px; display: grid; gap: 13px; }
 .services > div { height: 58px; border: 1.5px solid rgba(255, 255, 255, 0.2); border-radius: 12px; background: rgba(255, 255, 255, 0.08); padding: 0 24px; font-size: 25px; line-height: 55px; letter-spacing: -0.012em; white-space: nowrap; }
 .services b { font-weight: 500; }
 .codes { position: absolute; left: 92px; right: 92px; top: 790px; display: grid; text-align: center; font-size: 15px; line-height: 22px; color: var(--soft); }
@@ -154,7 +156,7 @@
 .pos { color: #d4cfc4; }
 .who p { color: var(--soft); }
 .qr { flex: none; background: #fff; border-radius: 10px; }
-.agentNavy { left: 92px; right: 92px; top: 1417px; border-top: 2px solid var(--hair); padding-top: 31px; }
+.agentNavy { left: 92px; right: 92px; top: 1393px; border-top: 2px solid var(--hair); padding-top: 31px; }
 .agentNavy .shot { width: 140px; height: 176px; }
 .agentNavy .who { padding: 7px 24px 0 32px; }
 .agentNavy .name { font-size: calc(34px * var(--k, 1)); line-height: 43px; }

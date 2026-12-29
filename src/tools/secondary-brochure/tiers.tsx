@@ -91,7 +91,8 @@ function Footer() {
     <footer className={s.foot}>
       <span>Provident Real Estate Broker L.L.C&nbsp; · &nbsp;ORN 1933</span>
       <span>800ESTATE&nbsp; · &nbsp;providentestate.com</span>
-      <small>PROVIDENT® is a registered trademark since 2008&nbsp; · &nbsp;Copyright © {new Date().getFullYear()} Provident Real Estate</small>
+      <small>PROVIDENT® is a registered trademark since 2008</small>
+      <small>Copyright © {new Date().getFullYear()} Provident Real Estate</small>
     </footer>
   );
 }
