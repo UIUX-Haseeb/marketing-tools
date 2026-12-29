@@ -21,6 +21,8 @@ import { canvasSize, coverRect, headshotBoxFor, HEADLINES, LISTING_DESIGNS, LIST
 import { downloadBlob, encodeCanvas, formatBytes, type ExportResult } from "@/tools/_shared/export";
 import { locationOf, picturesOf, PRIMARY_PROJECTS, unitsOf } from "./primary";
 import { ProjectPicker } from "./project-picker";
+import { ListingSearch, PhotoOptions, PhotoStrip, useListingPhoto } from "./listing-photo";
+import { agentOf, fieldsOf, hasBaths, hasBeds, type Listing } from "./secondary";
 import { toDrawable } from "@/tools/_shared/use-post";
 import { Counter, PhotoDropzone } from "@/tools/_shared/ui";
 
@@ -100,7 +102,7 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
 
   const [design, setDesign] = useState<ListingDesign>("plain");
   const [format, setFormat] = useState<ListingFormat>("post");
-  const [photo, setPhoto] = useState<Drawable | null>(null);
+  const [typedPhoto, setPhoto] = useState<Drawable | null>(null);
   const [photoT, setPhotoT] = useState<PhotoTransform>(IDENTITY_TRANSFORM);
   const [bedrooms, setBedrooms] = useState("");
   const [bathrooms, setBathrooms] = useState("");
@@ -124,6 +126,33 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
   const [pictureUrl, setPictureUrl] = useState<string | null>(null);
   const project = PRIMARY_PROJECTS.find((p) => p.id === projectId) ?? PRIMARY_PROJECTS[0];
   const units = project ? unitsOf(project.data) : [];
+  // Just Listed only: pick a company listing and it fills the form, as on the portal.
+  const hasListings = variant === "just-listed";
+  const [listing, setListing] = useState<Listing | null>(null);
+  const listingPhoto = useListingPhoto();
+  const photo = hasListings ? listingPhoto.photo : typedPhoto;
+  function pickListing(l: Listing) {
+    const f = fieldsOf(l);
+    setListing(l);
+    setBedrooms(f.bedrooms);
+    setBathrooms(f.bathrooms);
+    setSqft(f.sqft);
+    setPropertyType(f.propertyType);
+    setLocation(f.location);
+    setPrice(f.price);
+    pickListingPhoto(l, 0);
+    selectAgent(agentOf(l).id);
+  }
+  function pickListingPhoto(l: Listing, index: number) {
+    listingPhoto.pick(l, index);
+    setPhotoT(IDENTITY_TRANSFORM);
+  }
+  /** Back to an empty form; the agent and an own photo stay. */
+  function clearListing() {
+    setListing(null);
+    for (const set of [setBedrooms, setBathrooms, setSqft, setPropertyType, setLocation, setPrice]) set("");
+    if (listingPhoto.source?.kind === "listing") listingPhoto.clear();
+  }
   const photoReq = useRef(0);
   function pickPicture(url: string) {
     setPictureUrl(url);
@@ -149,6 +178,11 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
   async function uploadPhoto(f: File) {
     const req = ++photoReq.current;
     try {
+      if (hasListings) {
+        await listingPhoto.own(f);
+        setPhotoT(IDENTITY_TRANSFORM);
+        return setError(null);
+      }
       const d = await toDrawable(f);
       if (req !== photoReq.current) return;
       setPictureUrl(null);
@@ -246,10 +280,13 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
   }
 
   const problems: string[] = [];
-  if (!photo) problems.push("Upload the property photo.");
+  if (hasListings && listingPhoto.failed) problems.push("That photo couldn’t be loaded. Pick another.");
+  else if (hasListings && listingPhoto.sharpening) problems.push("Sharpening the photo…");
+  else if (hasListings && listingPhoto.loading) problems.push("Loading the photo…");
+  else if (!photo) problems.push("Upload the property photo.");
   // Primary units can be studios or offices, which have no bedroom count.
-  if (!bedrooms.trim() && !isPrimary) problems.push("Add the number of bedrooms.");
-  if (fullSpecs && !bathrooms.trim()) problems.push("Add the number of bathrooms.");
+  if (!bedrooms.trim() && !isPrimary && !(listing && !hasBeds(listing))) problems.push("Add the number of bedrooms.");
+  if (fullSpecs && !bathrooms.trim() && !(listing && !hasBaths(listing))) problems.push("Add the number of bathrooms.");
   if (fullSpecs && !sqft.trim()) problems.push("Add the area (sq ft).");
   if (!propertyType.trim()) problems.push("Add the property type.");
   if (!location.trim()) problems.push("Add the location.");
@@ -259,7 +296,7 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
   if (!qr) problems.push("Loading the DLD permit QR…");
   const canGenerate = fontReady && problems.length === 0 && !busy;
 
-  const stateKey = JSON.stringify([variant, design, format, !!photo, photoT, bedrooms, bathrooms, sqft, propertyType, location, price, agentName, agentTitle, !!headshot, headshotT, !!qr]);
+  const stateKey = JSON.stringify([variant, design, format, !!photo, hasListings && listingPhoto.url, photoT, bedrooms, bathrooms, sqft, propertyType, location, price, agentName, agentTitle, !!headshot, headshotT, !!qr]);
   const result = exported?.key === stateKey ? exported.result : null;
 
   async function generate() {
@@ -277,7 +314,7 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
       setExported({ key: stateKey, result: out });
       const slug = [propertyType, location].filter(Boolean).join(" ").trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60);
       downloadBlob(out.blob, `${HEADLINES[variant].replace(" ", "-")}${slug ? `-${slug}` : ""}.${out.extension}`);
-      logGeneratedPost({ tool, templateId: isPrimary ? `provident-${variant}-primary` : `provident-${variant}`, subject: [propertyType, location].filter(Boolean).join(" in ") || agentName.trim(), source: agentId === MANUAL ? "manual" : "demo", employeeId: agentId === MANUAL ? undefined : agentId, format: out.extension, bytes: out.bytes });
+      logGeneratedPost({ tool, templateId: isPrimary ? `provident-${variant}-primary` : `provident-${variant}`, subject: [listing?.ref, [propertyType, location].filter(Boolean).join(" in ") || agentName.trim()].filter(Boolean).join(" · "), source: agentId === MANUAL ? "manual" : "demo", employeeId: agentId === MANUAL ? undefined : agentId, format: out.extension, bytes: out.bytes });
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -349,12 +386,20 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
           </div>
         )}
 
+        {hasListings && (
+          <div className="space-y-3 border-t pt-5">
+            <ListingSearch value={listing} onPick={pickListing} onClear={clearListing} />
+            {listing && <PhotoStrip listing={listing} photo={listingPhoto} onPick={(i) => pickListingPhoto(listing, i)} />}
+          </div>
+        )}
+
         {/* Property */}
         <div className="space-y-2">
           <Label>Property photo</Label>
           <PhotoDropzone compact={!!photo} label={photo ? "Replace photo" : undefined} onFile={uploadPhoto} />
           {photo && <SizeRow id="photo-size" transform={photoT} onZoom={(z) => setPhotoT((t) => coverRect(photo, photoBox, { ...t, zoom: z }).clamped)} onReset={() => setPhotoT(IDENTITY_TRANSFORM)} />}
         </div>
+        {hasListings && <PhotoOptions photo={listingPhoto} />}
 
         <div className="grid grid-cols-3 gap-3">
           <div className="space-y-2">
