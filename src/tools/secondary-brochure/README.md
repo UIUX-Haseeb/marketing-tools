@@ -116,3 +116,7 @@ The pop-out and the list follow the same rule (no bed / bath boxes on commercial
 ## Figma
 
 [ProvToys-Templates › Secondary Brochures](https://www.figma.com/design/HCABfiwAEynJOq69sx3arO/ProvToys-Templates?node-id=95-2) — the three tiers (two listings each) and the one-page design, captured from `/sheet/secondary` with Figma's html-to-design capture (the route loads the capture script; it only acts on a URL with `#figmacapture=…`). Edits made there are the reference for the next code change.
+
+## Download in Safari
+
+Safari draws a page before the pictures inside it are ready, so a first download had blank photos. `drawInSafari` in `exporter.ts` redraws each page until every picture shows, and stops with an error rather than saving a blank one. Keep it when moving the tool to the portal.
