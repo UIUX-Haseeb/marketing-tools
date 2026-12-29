@@ -10,14 +10,16 @@
  *   /sheet/secondary?listing=<ref>                another listing (PR-09102610 …)
  *   /sheet/secondary?listing=<ref>,<ref>,<ref>    several listings in one brochure
  *   /sheet/secondary?listing=all&design=a         every listing in one brochure — the stress test
+ *   /sheet/secondary?layout=multi&listing=…       the multi-page brochure, one row per listing, tier by price
+ *   /sheet/secondary?layout=multi&together=1&listing=…   the same listings as one brochure
  */
 import type { ReactNode } from "react";
 import { EMPLOYEES } from "@/lib/demo/employees";
 import { agentFrom } from "./agent";
-import { headline } from "./format";
+import { buildingName, headline, money } from "./format";
 import { buildBrochure } from "./pages";
 import { LISTINGS } from "./real";
-import { DESIGNS, PAGE, newItem, type Design, type Listing } from "./types";
+import { DESIGNS, PAGE, itemTier, newItem, type Listing } from "./types";
 
 const FONTS = [300, 400, 500]
   .map((w) => `@font-face{font-family:"Google Sans Flex";font-style:normal;font-weight:${w};font-display:block;src:url(/tools/secondary-brochure/fonts/GoogleSansFlex-${w}.woff2) format("woff2");}`)
@@ -41,19 +43,23 @@ function Row({ id, title, pages }: { id: string; title: string; pages: { name: s
   );
 }
 
-export function TemplateSheet({ listing, design }: { listing?: string; design?: string }) {
+export function TemplateSheet({ listing, design, layout, together }: { listing?: string; design?: string; layout?: string; together?: string }) {
   const refs = listing === "all" ? LISTINGS.map((l) => l.ref) : (listing ?? LISTINGS[0].ref).split(",");
   const list = refs.map((r) => LISTINGS.find((l) => l.ref === r.trim())).filter((l): l is Listing => !!l);
   const items = (list.length ? list : [LISTINGS[0]]).map((l) => ({ ...newItem(l), qr: l.permitQr ?? QR_PLACEHOLDER }));
   const agent = agentFrom(EMPLOYEES[0]);
-  const rows = DESIGNS.filter((d) => !design || d.id === design).map((d) => {
-    const { pages } = buildBrochure(d.id as Design, { items, agent });
-    return {
-      id: d.id,
-      title: `Brochure ${d.name} — ${items.length === 1 ? `${headline(items[0].l)} · ${items[0].l.ref}` : `${items.length} properties`}`,
-      pages: pages.map((p) => ({ name: `Brochure ${d.name} · ${p.name}`, node: p.node })),
-    };
-  });
+  const oneName = `${headline(items[0].l)} · ${items[0].l.ref}`;
+  const rows =
+    layout === "multi"
+      ? (together ? [items] : items.map((x) => [x])).map((set) => {
+          const title = set.length > 1 ? `Multi-page brochure — ${set.length} properties` : `Tier ${itemTier(set[0])} — ${buildingName(set[0].l)}, ${set[0].l.community} · ${money(set[0].l)}`;
+          return { id: set.map((x) => x.l.ref).join(","), title, pages: buildBrochure("multi", "a", { items: set, agent }).pages.map((p, i) => ({ name: `${set.length > 1 ? "" : `Tier ${itemTier(set[0])} · `}${String(i + 1).padStart(2, "0")} · ${p.name}`, node: p.node })) };
+        })
+      : DESIGNS.filter((d) => !design || d.id === design).map((d) => ({
+          id: d.id as string,
+          title: `Brochure ${d.name} — ${items.length === 1 ? oneName : `${items.length} properties`}`,
+          pages: buildBrochure("one", d.id, { items, agent }).pages.map((p) => ({ name: `Brochure ${d.name} · ${p.name}`, node: p.node })),
+        }));
   return (
     <main data-sheet="secondary-brochure" style={{ ["--font-google-sans" as string]: '"Google Sans Flex"', fontFamily: '"Google Sans Flex", sans-serif', display: "flex", flexDirection: "column", gap: 160, padding: 120, background: "#e9e6e1", width: "max-content", minHeight: "100vh" }}>
       <style>{FONTS}</style>

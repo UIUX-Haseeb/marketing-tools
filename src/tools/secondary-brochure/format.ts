@@ -102,3 +102,70 @@ export function specRows(l: Listing): { label: string; value: string }[] {
   ];
   return rows.filter(([, v]) => !!v).map(([label, value]) => ({ label, value: value as string }));
 }
+
+/* ── the multi-page tiers ─────────────────────────────────────────────────── */
+
+/** "AED 1,082" for one sq.ft; empty without a size, and on rentals. */
+export const perSqft = (l: Listing) => (l.size && l.offering === "Sale" ? `${l.currency} ${int(l.price / l.size)}` : "");
+/** The tier templates write the unit closed up: "1,382 sqft". */
+export const sqftShort = (n: number | null) => (n ? `${int(n)} sqft` : "");
+export const bedsShort = (l: Listing) => (/studio/i.test(l.beds) ? "Studio" : l.beds);
+/** The building a buyer knows it by: the tower, else the sub-community, else the community. */
+export const buildingName = (l: Listing) => l.tower || l.subCommunity || l.community;
+export const cityLine = (l: Listing) => [...new Set([l.community, l.city])].join(", ");
+export const placeCommas = (l: Listing) => [...new Set([buildingName(l), l.community, l.city])].join(", ");
+const sentence = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
+
+/** Property details, in the templates' order; empty fields are left out. */
+export function detailRows(l: Listing, want: string[]): [string, string][] {
+  const all: Record<string, string | null> = {
+    Price: `${money(l)}${priceTerm(l).replace("per ", " / ")}`,
+    "Per sqft": perSqft(l),
+    "Offering Type": offeringLabel(l),
+    "Property Type": l.propertyType,
+    Category: l.category ? sentence(l.category) : null,
+    Developer: l.developer,
+    Furnishing: l.furnishing,
+    Completion: l.completion,
+    "Unit size": sqftShort(l.size),
+    "Sub-community": l.subCommunity,
+    Community: l.community,
+    City: l.city,
+    Reference: l.ref,
+  };
+  return want.map((k): [string, string] => [k, all[k] ?? ""]).filter(([, v]) => !!v);
+}
+
+/** Paragraphs up to `max` characters, cut only at the end of a sentence. */
+export function clipParas(paras: string[], max: number): string[] {
+  const out: string[] = [];
+  let left = max;
+  for (const p of paras) {
+    if (p.length <= left) {
+      out.push(p);
+      left -= p.length;
+      continue;
+    }
+    const cut = p.slice(0, left).match(/^[\s\S]*[.!?](?=\s|$)/)?.[0];
+    if (cut && cut.length > 60) out.push(cut);
+    else if (!out.length) out.push(p); // one very long sentence: <Fit> makes it smaller instead
+    break;
+  }
+  return out;
+}
+
+/** The listing's feature lines; a short list is topped up from its fields. */
+export function featureLines(l: Listing, max: number): string[] {
+  const facts = [
+    l.beds && (/studio/i.test(l.beds) ? "Studio" : `${l.beds} bedrooms`).replace(/^1 bedrooms/, "1 bedroom"),
+    l.baths && `${l.baths} bathrooms`.replace(/^1 bathrooms/, "1 bathroom"),
+    l.size && `${sqftShort(l.size)} built-up area`,
+    l.furnishing,
+    l.parking && `${l.parking} parking ${l.parking === 1 ? "space" : "spaces"}`,
+    l.developer && `By ${l.developer}`,
+  ].filter((f): f is string => !!f);
+  const has = l.features.join(" ").toLowerCase();
+  const known = (f: string) => has.includes(f.toLowerCase()) || (/bedroom/.test(f) && /bedroom/.test(has)) || (/bathroom/.test(f) && /bathroom/.test(has)) || (/parking/.test(f) && /parking/.test(has));
+  const extra = l.features.length < 6 ? facts.filter((f) => !known(f)) : [];
+  return [...l.features, ...extra].slice(0, max);
+}

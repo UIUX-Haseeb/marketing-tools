@@ -98,7 +98,7 @@ export const TOOLS: ToolDef[] = [
   {
     slug: "secondary-brochure",
     name: "Secondary Brochure",
-    description: "Pick one or more company listings and get an A4 brochure, one page per property, dark or light.",
+    description: "Pick one or more company listings and get a PDF brochure: 4, 6 or 10 pages by price, or one page each.",
     teams: ["AGENTS", "MARKETING"],
     category: "booklets",
     icon: "FileText",

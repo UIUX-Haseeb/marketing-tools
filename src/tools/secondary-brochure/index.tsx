@@ -1,11 +1,41 @@
 "use client";
 
 /**
- * Secondary Brochure — the portal's Company Listings with a brochure made from the listings'
- * own fields: one A4 page per property, dark or light. See README.md.
+ * Secondary Brochure — the portal's Listing Brochure page (settings on the left, live pages on the
+ * right) and its Company Listings, where ticked listings can be sent to it. See README.md.
  */
+import { useState } from "react";
+import { cn } from "@/lib/utils";
+import { BrochureStudio } from "./brochure-studio";
 import { StagePage } from "./stage-page";
+import { newItem, type Item, type Listing } from "./types";
+
+type View = "brochure" | "listings";
+const VIEWS: { id: View; name: string }[] = [
+  { id: "brochure", name: "Listing Brochure" },
+  { id: "listings", name: "Company Listings" },
+];
 
 export default function SecondaryBrochureTool() {
-  return <StagePage />;
+  const [view, setView] = useState<View>("brochure");
+  const [items, setItems] = useState<Item[]>([]);
+
+  /** From Company Listings: these become the brochure, keeping the settings of any already in it. */
+  const send = (listings: Listing[]) => {
+    setItems(listings.map((l) => items.find((x) => x.l.id === l.id) ?? newItem(l)));
+    setView("brochure");
+  };
+
+  return (
+    <div className="space-y-4">
+      <div role="tablist" aria-label="Page" className="inline-flex rounded-xl border border-[rgba(20,28,48,0.12)] bg-white p-0.5">
+        {VIEWS.map((v) => (
+          <button key={v.id} type="button" role="tab" aria-selected={view === v.id} onClick={() => setView(v.id)} className={cn("h-8 rounded-[10px] px-3 text-xs", view === v.id ? "bg-[#f4f1ec] font-medium" : "text-[rgba(20,28,48,0.6)]")}>
+            {v.name}
+          </button>
+        ))}
+      </div>
+      {view === "brochure" ? <BrochureStudio items={items} setItems={setItems} /> : <StagePage onBrochure={send} />}
+    </div>
+  );
 }

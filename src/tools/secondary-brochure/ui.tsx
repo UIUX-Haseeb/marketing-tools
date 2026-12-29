@@ -107,16 +107,3 @@ export function Drawer({ title, onClose, children }: { title: string; onClose: (
     </div>
   );
 }
-
-/** Centred dialog (Add event / Edit event). */
-export function Modal({ label, onClose, children, className }: { label: string; onClose: () => void; children: ReactNode; className?: string }) {
-  useEscape(onClose);
-  return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 sm:py-6">
-      <div className="fixed inset-0 bg-navy/40" onClick={onClose} />
-      <div role="dialog" aria-modal aria-label={label} className={cn("relative flex max-h-[calc(100vh-3rem)] w-full flex-col rounded-2xl bg-card shadow-2xl", className)}>
-        {children}
-      </div>
-    </div>
-  );
-}

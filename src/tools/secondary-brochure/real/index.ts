@@ -1,15 +1,16 @@
 /**
- * Thirteen company listings from the portal (portal.prov.ae › Listings › Company Listings), copied
+ * Nineteen company listings from the portal (portal.prov.ae › Listings › Company Listings), copied
  * field for field — ten residential on 16 Oct 2026, three commercial (co-working space, business
- * centre; filtered by property type) on 19 Oct 2026 — portal-listings.json — with up to 14 of their uploaded pictures
- * (the watermarked copies, ≤1600 px) in public/tools/secondary-brochure/real/<reference>/. Picked
- * for spread: rent and sale, studio to five-bed villa, AED 70k to AED 25M, one with a floor plan.
+ * centre; filtered by property type) on 19 Oct 2026, and two
+ * for sale in each price bracket (tierOf) on 29 Dec 2026 — portal-listings.json — with up to 14 of their uploaded pictures
+ * (the watermarked copies, ≤1800 px) in public/tools/secondary-brochure/real/<reference>/. Picked
+ * for spread: rent and sale, studio to five-bed villa, AED 70k to AED 36.5M, one with a floor plan.
  * Left out on purpose: the agent, owner, unit number and permit records — the brochure's agent
  * comes from the demo employee list.
  *
  * Nothing is tidied in the JSON. The description is free text the agents type, so it is split
  * here: paragraphs → intro, short lines → features, a "Location / Community / Building" heading
- * → the area section; company / RERA / price lines are dropped (the brochure prints those itself).
+ * → the area section, a second list ("Key Highlights") → highlights; company / RERA / price lines are dropped (the brochure prints those itself).
  */
 import type { Listing, Offering, Section } from "../types";
 import RAW from "./portal-listings.json";
@@ -22,6 +23,7 @@ type Raw = {
   bedroomName: string; bathroomName: string; furnishingTypeName: string | null; rentFrequencyName: string | null;
   amenityNames: string[]; parking: number | null; cheques: number | null; isExclusive: boolean;
   availabilityDate: string | null; propertyStatusName?: string; photos: string[]; photoRatios: number[]; photoRatio: number; floorplan: string | null;
+  completionStatus: string | null;
 };
 
 const DIR = "/tools/secondary-brochure/real";
@@ -30,19 +32,22 @@ const DIR = "/tools/secondary-brochure/real";
 
 const LEGAL = /^(company name|rera|orn\b|brn\b|permit|trakheesi)/i;
 const PRICE = /\b(selling|asking|rent(al)?|sale)\s+price\b|^price\s*:/i;
-const CTA = /contact us|book a viewing|arrange a viewing|for (more|further) (information|details)|call us|get in touch|don.t miss/i;
-const AREA = /locat|communit|building|neighbou?rhood|about |nearby|access|connectivity|surround/i;
+const CTA = /contact us|book a viewing|arrange a viewing|for (more|further) (information|details)|call us|get in touch|don.t miss|^contact provident/i;
+/** "Bedrooms: 6", "Property Type: Apartment" — the listing's own fields again, printed from the fields. */
+const FIELD = /^(bed(room)?s?|bath(room)?s?|(built-up |plot )?(area|size)|property type|developer|location)\s*:/i;
+const AREA = /locat|communit|building|neighbou?rhood|about |nearby|access|connectivity|surround|amenit|facilit/i;
 const BULLET = /^\s*(?:[-*•–·]|\d+[.)])\s*/;
 
-const clean = (s: string) => s.replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+/** The portal's editor breaks some words in two ("fr om", "wh ere"). */
+const clean = (s: string) => s.replace(/\*\*/g, "").replace(/\bfr om\b/g, "from").replace(/\bwh ere\b/g, "where").replace(/\s+/g, " ").trim();
 
-function splitDescription(text: string): { intro: string[]; features: string[]; sections: Section[] } {
+function splitDescription(text: string): { intro: string[]; features: string[]; highlights: string[]; sections: Section[] } {
   const sections: Section[] = [];
   let cur: Section = { title: "", paras: [], items: [] };
   for (const rawLine of text.split(/\r?\n/)) {
     const bulleted = BULLET.test(rawLine);
     const line = clean(rawLine.replace(BULLET, ""));
-    if (!line || LEGAL.test(line) || PRICE.test(line)) continue;
+    if (!line || line === "." || LEGAL.test(line) || PRICE.test(line) || FIELD.test(line)) continue;
     const heading = /:-?$/.test(line) || (/^\*\*.+\*\*:?$/.test(rawLine.trim()) && !bulleted);
     if (heading) {
       if (cur.title || cur.paras.length || cur.items.length) sections.push(cur);
@@ -56,10 +61,14 @@ function splitDescription(text: string): { intro: string[]; features: string[]; 
   sections.push(cur);
 
   const untitled = sections.filter((s) => !s.title || !AREA.test(s.title));
-  const intro = untitled.flatMap((s) => s.paras).filter((p) => !CTA.test(p));
+  const intro = untitled.flatMap((s) => s.paras).filter((p) => !CTA.test(p) && !/\|.*\|/.test(p)); // and not the title typed again
   // The first short line often repeats the listing title with its separators ("Upgraded I 4- Bedroom I Vacant").
-  const features = [...new Set(untitled.flatMap((s) => s.items).filter((i) => !/ [I|] /.test(i) && !CTA.test(i)))];
-  return { intro, features, sections: sections.filter((s) => s.title && AREA.test(s.title)) };
+  const listOf = (from: Section[]) => [...new Set(from.flatMap((s) => s.items).filter((i) => !/ [I|] |\bfor (sale|rent) in\b/i.test(i) && !CTA.test(i)))];
+  const main = untitled.filter((s) => !/highlight/i.test(s.title));
+  const hasMain = listOf(main).length > 0;
+  const features = listOf(hasMain ? main : untitled);
+  const highlights = hasMain ? listOf(untitled.filter((s) => !main.includes(s))) : [];
+  return { intro, features, highlights, sections: sections.filter((s) => s.title && AREA.test(s.title)) };
 }
 
 /* ── the rest of the mapping ───────────────────────────────────────────── */
@@ -74,9 +83,16 @@ export function titleTags(title: string) {
     .filter(Boolean);
 }
 
+/** The portal's status in words; when it is blank the category ("Off-Plan Secondary", "Ready Secondary") says it. */
+function completionOf(r: Raw) {
+  const known: Record<string, string> = { completed: "Ready", off_plan: "Off-plan", off_plan_primary: "Off-plan (primary)" };
+  if (r.completionStatus) return known[r.completionStatus] ?? r.completionStatus.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+  return /off-?\s?plan/i.test(r.categoryName) ? "Off-plan" : /ready/i.test(r.categoryName) ? "Ready" : "";
+}
+
 function toListing(r: Raw): Listing {
   const commercial = /commercial/i.test(r.offeringTypeName);
-  const { intro, features, sections } = splitDescription(r.description ?? "");
+  const { intro, features, highlights, sections } = splitDescription(r.description ?? "");
   const area: Section | null = sections.length
     ? { title: sections[0].title, paras: sections.flatMap((s) => s.paras).filter((p) => !CTA.test(p)), items: sections.flatMap((s) => s.items) }
     : null;
@@ -119,7 +135,12 @@ function toListing(r: Raw): Listing {
     intro,
     features,
     area: area && (area.paras.length || area.items.length) ? area : null,
+    highlights,
+    completion: completionOf(r),
   };
 }
 
 export const LISTINGS: Listing[] = (RAW as Raw[]).map(toListing);
+
+/** Each listing gets a demo agent (the portal's own are left out): its place in the list. */
+export const agentIndex = (l: Listing) => LISTINGS.indexOf(l);

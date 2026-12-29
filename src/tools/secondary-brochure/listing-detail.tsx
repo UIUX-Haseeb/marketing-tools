@@ -11,10 +11,10 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { EMPLOYEES } from "@/lib/demo/employees";
 import { agentFrom } from "./agent";
-import { Scaled } from "./brochure-studio";
+import { Scaled } from "./scaled";
 import { money, placeLine, priceTerm, specRows, sqft } from "./format";
 import { buildBrochure } from "./pages";
-import { newItem, type Listing } from "./types";
+import { newItem, tierOf, type Listing } from "./types";
 import { CopyButton, Panel, Pill, Rows } from "./ui";
 
 /** The portal's status colours: Approved green, Draft amber, Rejected red. */
@@ -32,7 +32,7 @@ function Box({ icon, value, label }: { icon: ReactNode; value: string; label: st
 
 export function ListingDetail({ l, agentIndex, onBrochure }: { l: Listing; agentIndex: number; onBrochure: () => void }) {
   const agent = agentFrom(EMPLOYEES[agentIndex % EMPLOYEES.length]);
-  const cover = buildBrochure("a", { items: [newItem(l)], agent }).pages[0];
+  const cover = buildBrochure("multi", "a", { items: [newItem(l)], agent }).pages[0];
   const more = l.photos.length - 3;
   return (
     <div className="space-y-4 p-5">
@@ -120,7 +120,7 @@ export function ListingDetail({ l, agentIndex, onBrochure }: { l: Listing; agent
           <Panel title="Brochure">
             <button type="button" onClick={onBrochure} className="block w-full p-3 text-left">
               <Scaled className="rounded-md">{cover.node}</Scaled>
-              <span className="mt-2 block text-xs text-muted-foreground">A4 PDF made from this listing. Select several listings on the list to put them in one brochure.</span>
+              <span className="mt-2 block text-xs text-muted-foreground">A4 PDF made from this listing — the Tier {tierOf(l)} template, by its price. Select several listings on the list to put them in one brochure.</span>
             </button>
           </Panel>
           <Panel title="Details">

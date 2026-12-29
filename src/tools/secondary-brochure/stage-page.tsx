@@ -4,8 +4,8 @@
 /**
  * The portal's Company Listings page (portal.prov.ae › Listings › Company Listings), rebuilt for
  * staging the brochure: stat cards that double as filters, a pill search, List / Cards, and the
- * Listing details pop-out. Tick listings (or "Select" all shown) and press **Brochure** to make one
- * brochure from all of them; a listing's own Brochure button makes one for that listing.
+ * Listing details pop-out. Tick listings (or "Select" all shown) and press **Brochure** to open them
+ * in the Listing Brochure page; a listing's own Brochure button opens that one.
  *
  * Portal styles as in the Events tool: navy #2f4960 buttons with 12 px corners, white cards with a
  * 1 px rgba(20,28,48,.12) border, 11 px uppercase labels, status pills (Approved / Draft / Rejected).
@@ -13,10 +13,9 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Bath, BedDouble, CheckSquare, FileText, Heart, LayoutGrid, List, MapPin, Ruler, Search, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { BrochureStudio } from "./brochure-studio";
 import { money, placeLine, sqft } from "./format";
 import { ListingDetail } from "./listing-detail";
-import { LISTINGS } from "./real";
+import { LISTINGS, agentIndex } from "./real";
 import type { Listing } from "./types";
 import { Drawer } from "./ui";
 
@@ -28,8 +27,6 @@ const btn = "inline-flex h-9 items-center gap-2 rounded-xl px-4 text-sm font-med
 const btnPrimary = cn(btn, "bg-[#2f4960] px-5 text-white hover:bg-[#2f4960]/90");
 const btnOutline = cn(btn, "border border-[#2f4960] text-[#2f4960] hover:bg-[#2f4960]/5");
 
-/** Each listing gets a demo agent so the pop-out and brochure have someone on them. */
-const agentIndex = (l: Listing) => LISTINGS.indexOf(l);
 
 function StatCard({ label, value, help, active, onClick }: { label: string; value: ReactNode; help: string; active: boolean; onClick: () => void }) {
   return (
@@ -140,13 +137,12 @@ function ListingTable({ rows, picked, onToggle, onToggleAll, onOpen }: { rows: L
   );
 }
 
-export function StagePage() {
+export function StagePage({ onBrochure }: { onBrochure: (listings: Listing[]) => void }) {
   const [stat, setStat] = useState<Stat>("all");
   const [q, setQ] = useState("");
   const [view, setView] = useState<"list" | "cards">("list");
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [openId, setOpenId] = useState<string | null>(null);
-  const [brochure, setBrochure] = useState<Listing[] | null>(null);
 
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -179,7 +175,7 @@ export function StagePage() {
             <Heart className="size-5 text-[rgba(20,28,48,0.5)]" /> Company Listings
           </h2>
           <p className="text-xs text-[rgba(20,28,48,0.6)]">
-            {shown.length} listings · portal snapshot, 16 & 19 Oct 2026{(stat !== "all" || q) && " · filtered"}
+            {shown.length} listings · portal snapshot, 16 Oct – 29 Dec 2026{(stat !== "all" || q) && " · filtered"}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -193,7 +189,7 @@ export function StagePage() {
               </button>
             ))}
           </div>
-          <button type="button" className={btnPrimary} disabled={!picked.size} onClick={() => setBrochure(pickedList)} title={picked.size ? "One brochure from the selected listings" : "Tick listings first"}>
+          <button type="button" className={btnPrimary} disabled={!picked.size} onClick={() => onBrochure(pickedList)} title={picked.size ? "One brochure from the selected listings" : "Tick listings first"}>
             <FileText /> Brochure{picked.size > 0 && ` (${picked.size})`}
           </button>
         </div>
@@ -247,10 +243,9 @@ export function StagePage() {
 
       {open && (
         <Drawer title="Listing details" onClose={() => setOpenId(null)}>
-          <ListingDetail l={open} agentIndex={agentIndex(open)} onBrochure={() => setBrochure([open])} />
+          <ListingDetail l={open} agentIndex={agentIndex(open)} onBrochure={() => onBrochure([open])} />
         </Drawer>
       )}
-      {brochure && <BrochureStudio listings={brochure} initialAgent={agentIndex(brochure[0])} onClose={() => setBrochure(null)} />}
     </div>
   );
 }

@@ -11,7 +11,10 @@
  *
  * Every page stands on its own, so one listing is one page and N listings are N pages — property
  * types can mix. Design A is dark (the template), B light. Without a permit QR the contacts move to
- * the right margin. `buildBrochure()` also returns layout notes.
+ * the right margin.
+ *
+ * `buildBrochure()` returns the pages of either layout — this one, or the multi-page tiers
+ * (tiers.tsx) — and layout notes.
  */
 import type { ReactNode } from "react";
 import { IdCard, Mail, Smartphone } from "lucide-react";
@@ -19,7 +22,9 @@ import s from "./brochure.module.css";
 import { Fit } from "./fit";
 import { buildingLine, forLabel, keyFigures, offeringLabel } from "./format";
 import { Wordmark } from "./wordmark";
-import { PAGE, type Agent, type Design, type Item, type Listing } from "./types";
+import { SERVICES } from "./services";
+import { tierPages } from "./tiers";
+import { PAGE, SLOT_NAMES, itemTier, type Agent, type Design, type Item, type Layout, type Listing } from "./types";
 
 /** Module class names by their CSS name: c("m", "top"). */
 const c = (...names: string[]) => names.map((n) => s[n] ?? "").join(" ");
@@ -36,27 +41,11 @@ export type BrochurePage = { key: string; name: string; node: ReactNode; w: numb
 const placeOf = (l: Listing) => [buildingLine(l).split(", ").pop(), l.community].filter(Boolean).join(" · ");
 
 /** The title's tags ("Fully Furnished · Ready To Move · Mid Floor") — the headline — or the title itself. */
-const tagLine = (l: Listing) => (l.tags.length ? l.tags.join(" · ") : l.title);
-
-/** The template's icons, 34 × 34, 2 px lines. */
-const SERVICES = [
-  { name: "Secondary", text: "Expert support to buy or sell.", icon: <path d="M3 16.5 17 4l14 12.5M7 13.5V29.5H27V13.5M13.5 29.5V20.5H20.5V29.5" /> },
-  { name: "Conveyancing", text: "The transfer and its paperwork.", icon: <path d="M7 3H20.5L27 9.5V31H7ZM20 3.5V10H26.5M12 17H22M12 23H22" /> },
-  {
-    name: "Currency",
-    text: "Exchange for your purchase or rent.",
-    icon: (
-      <>
-        <rect x="3" y="6" width="28" height="18.5" rx="3" />
-        <circle cx="17" cy="15.25" r="4" />
-        <path d="M6 29H28" />
-      </>
-    ),
-  },
-];
+const tagLine = (l: Listing) => (l.tags.length ? l.tags.join("\u00a0· ") : l.title);
 
 function Page({ item, agent, design }: { item: Item; agent: Agent; design: Design }) {
-  const { l, slots, qr } = item;
+  const { l, qr } = item;
+  const slots = item.slots.one;
   const figs = keyFigures(l);
   return (
     <section className={c("page", design === "b" ? "light" : "dark")}>
@@ -186,21 +175,23 @@ function Page({ item, agent, design }: { item: Item; agent: Agent; design: Desig
 
 /* ── the brochure ─────────────────────────────────────────────────────────── */
 
-export function buildBrochure(design: Design, input: BrochureInput): { pages: BrochurePage[]; notes: string[] } {
+/** One-page layout: a page per property. Multi-page: each property's tier pages, then one closing page. */
+export function buildBrochure(layout: Layout, design: Design, input: BrochureInput): { pages: BrochurePage[]; notes: string[] } {
   const { items, agent } = input;
-  const pages: BrochurePage[] = items.map((item) => ({
-    key: item.l.id,
-    name: item.l.ref,
-    node: <Page item={item} agent={agent} design={design} />,
-    w: PAGE.w,
-    h: PAGE.h,
-  }));
+  const pages: BrochurePage[] =
+    layout === "multi"
+      ? tierPages(items, agent)
+      : items.map((item) => ({ key: item.l.id, name: item.l.ref, node: <Page item={item} agent={agent} design={design} />, w: PAGE.w, h: PAGE.h }));
 
   const notes: string[] = [];
   const types = [...new Set(items.map((x) => x.l.propertyType))];
-  if (types.length > 1) notes.push(`Mixed property types (${types.join(", ")}): each page shows its own figures — commercial pages swap bedrooms and bathrooms for size and fit-out.`);
+  if (new Set(items.map((x) => x.l.segment)).size > 1) notes.push(`Mixed property types (${types.join(", ")}): each shows its own figures — commercial pages swap bedrooms and bathrooms for size and fit-out.`);
   const noQr = items.filter((x) => !x.qr).map((x) => x.l.ref);
-  if (noQr.length) notes.push(`No permit QR: ${noQr.join(", ")}. Add it under the property’s pictures; without it the page prints with no QR.`);
-  for (const { l } of items) if (l.photos.length < 5) notes.push(`${l.ref}: only ${l.photos.length} pictures, so some repeat.`);
+  if (noQr.length) notes.push(`No permit QR: ${noQr.join(", ")}. Add it under the property’s pictures; without it the brochure prints with no QR.`);
+  for (const x of items) {
+    const need = SLOT_NAMES[layout === "multi" ? itemTier(x) : "one"].length;
+    if (x.l.photos.length < need) notes.push(`${x.l.ref}: ${x.l.photos.length} pictures for ${need} places, so some repeat.`);
+    if (layout === "multi" && x.l.offering === "Rent" && !x.tier) notes.push(`${x.l.ref} is a rental: it uses Tier 1, as a year’s rent doesn’t say which bracket the property is in.`);
+  }
   return { pages, notes };
 }

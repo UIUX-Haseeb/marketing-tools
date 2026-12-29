@@ -31,15 +31,21 @@ export async function picturesReady(root: HTMLElement) {
   await document.fonts?.ready;
 }
 
-/** Draws each frame; `onPage` reports progress (1-based). */
-export async function drawFrames(frames: Frame[], pixelRatio: number, onPage?: (i: number, n: number) => void) {
+/** One drawn page: its JPEG and size in pixels. */
+export type PageImage = { jpeg: Uint8Array; w: number; h: number };
+
+/** Draws each frame to a JPEG; `onPage` reports progress (1-based). Only the JPEGs are kept — a
+ *  2× A4 canvas is 35 MB, and a brochure can run to a hundred pages. */
+export async function drawFrames(frames: Frame[], pixelRatio: number, onPage?: (i: number, n: number) => void, quality = 0.88) {
   if (!frames.length) return [];
   const fontEmbedCSS = await getFontEmbedCSS(frames[0].node);
-  const out: HTMLCanvasElement[] = [];
+  const out: PageImage[] = [];
   for (let i = 0; i < frames.length; i++) {
     onPage?.(i + 1, frames.length);
     const f = frames[i];
-    out.push(await toCanvas(f.node, { width: f.w, height: f.h, pixelRatio, fontEmbedCSS, cacheBust: false }));
+    const canvas = await toCanvas(f.node, { width: f.w, height: f.h, pixelRatio, fontEmbedCSS, cacheBust: false });
+    out.push({ jpeg: new Uint8Array(await (await blobOf(canvas, "image/jpeg", quality)).arrayBuffer()), w: canvas.width, h: canvas.height });
+    canvas.width = canvas.height = 0;
   }
   return out;
 }
@@ -49,7 +55,7 @@ export async function drawFrames(frames: Frame[], pixelRatio: number, onPage?: (
  * per page a page object, a one-line content stream and a DCT image. Page size is in points
  * (1/72 in): A4 is 595.28 × 841.89 pt.
  */
-export async function pdfOf(canvases: HTMLCanvasElement[], pageW: number, pageH: number, quality = 0.88): Promise<Blob> {
+export function pdfOf(images: PageImage[], pageW: number, pageH: number): Blob {
   const enc = new TextEncoder();
   const chunks: Uint8Array[] = [];
   const offsets: number[] = [];
@@ -62,16 +68,15 @@ export async function pdfOf(canvases: HTMLCanvasElement[], pageW: number, pageH:
 
   push("%PDF-1.4\n");
   push(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a])); // binary marker line
-  const n = canvases.length;
-  const kids = canvases.map((_, i) => `${3 + i * 3} 0 R`).join(" ");
+  const n = images.length;
+  const kids = images.map((_, i) => `${3 + i * 3} 0 R`).join(" ");
   offsets[1] = pos;
   push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
   offsets[2] = pos;
   push(`2 0 obj\n<< /Type /Pages /Kids [${kids}] /Count ${n} >>\nendobj\n`);
 
   for (let i = 0; i < n; i++) {
-    const canvas = canvases[i];
-    const jpeg = new Uint8Array(await (await blobOf(canvas, "image/jpeg", quality)).arrayBuffer());
+    const { jpeg, w, h } = images[i];
     const page = 3 + i * 3;
     const content = page + 1;
     const image = page + 2;
@@ -81,7 +86,7 @@ export async function pdfOf(canvases: HTMLCanvasElement[], pageW: number, pageH:
     offsets[content] = pos;
     push(`${content} 0 obj\n<< /Length ${draw.length} >>\nstream\n${draw}\nendstream\nendobj\n`);
     offsets[image] = pos;
-    push(`${image} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);
+    push(`${image} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);
     push(jpeg);
     push("\nendstream\nendobj\n");
   }
