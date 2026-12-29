@@ -4,7 +4,7 @@
  * The Brochure dialog — opened from one listing's "Brochure" button, or from the stage page with
  * several listings selected. Every field comes from the listings; the dialog only adds what they
  * don't hold: the design, the agent (demo employee list + contact placeholders), the five
- * pictures per property, and the order. Preview on the right;
+ * pictures and the permit QR per property, and the order. Preview on the right;
  * Download PDF draws the pages at 2× into one PDF.
  */
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -41,7 +41,7 @@ export function Scaled({ children, w = PAGE.w, h = PAGE.h, className }: { childr
   );
 }
 
-const SLOT_NAMES = ["Top left", "Top right", "Bottom 1", "Bottom 2", "Bottom 3"];
+const SLOT_NAMES = ["Main", "Tall", "Bottom 1", "Bottom 2", "Bottom 3"];
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -52,7 +52,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** One property's settings: its five pictures and its place in the brochure. */
+/** One property's settings: its five pictures, its permit QR and its place in the brochure. */
 function PropertyRow({ item, index, count, open, onToggle, onChange, onMove, onRemove }: {
   item: Item; index: number; count: number; open: boolean; onToggle: () => void;
   onChange: (i: Item) => void; onMove: (d: -1 | 1) => void; onRemove: () => void;
@@ -108,6 +108,28 @@ function PropertyRow({ item, index, count, open, onToggle, onChange, onMove, onR
               Reset pictures
             </Button>
           </div>
+          <div className="flex items-center gap-3 border-t pt-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {item.qr && <img src={item.qr} alt="Permit QR" className="size-12 rounded border bg-white object-contain p-0.5" />}
+            <label className="inline-flex h-8 cursor-pointer items-center rounded-full border px-3 text-xs focus-within:ring-2 hover:bg-secondary">
+              {item.qr ? "Replace permit QR" : "Add permit QR"}
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) onChange({ ...item, qr: URL.createObjectURL(f) });
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            {item.qr && (
+              <Button variant="ghost" size="sm" onClick={() => onChange({ ...item, qr: null })}>
+                Remove
+              </Button>
+            )}
+          </div>
         </div>
       )}
     </div>
@@ -149,11 +171,11 @@ export function BrochureStudio({ listings, onClose, initialAgent = 0 }: { listin
         (i, n) => setBusy(`Drawing page ${i} of ${n}…`),
       );
       setBusy("Saving PDF…");
-      const blob = await pdfOf(canvases, 810, 1012.5);
+      const blob = await pdfOf(canvases, PAGE.ptW, PAGE.ptH);
       const name = items.length === 1 ? `${items[0].l.ref} ${headline(items[0].l)}` : `${items.length} properties ${items.map((x) => x.l.ref).join(" ")}`;
-      downloadBlob(blob, `${slug(name)}-brochure-${design}.pdf`);
+      downloadBlob(blob, `${slug(name)}-brochure-${design === "a" ? "dark" : "light"}.pdf`);
       logGeneratedPost({ tool: "secondary-brochure", templateId: `secondary-brochure-${design}`, subject: items.map((x) => x.l.ref).join(", "), source: "demo", employeeId: agent.employeeId, format: "pdf", bytes: blob.size });
-      setDone(`Saved · ${final.pages.length} pages · ${formatBytes(blob.size)}`);
+      setDone(`Saved · ${final.pages.length} ${final.pages.length === 1 ? "page" : "pages"} · ${formatBytes(blob.size)}`);
     } catch {
       setError("The brochure couldn’t be made — try again.");
     } finally {
@@ -249,7 +271,7 @@ export function BrochureStudio({ listings, onClose, initialAgent = 0 }: { listin
         <div className="flex min-h-0 flex-col bg-secondary/40">
           <div className="flex items-center justify-between gap-3 border-b bg-card px-5 py-3">
             <p className="text-sm text-muted-foreground">
-              {preview.pages.length} pages · 4:5 · 1080 × 1350
+              {preview.pages.length} {preview.pages.length === 1 ? "page" : "pages"} · A4
             </p>
             <div className="flex items-center gap-3">
               {error && <span className="text-xs text-destructive">{error}</span>}
@@ -263,12 +285,12 @@ export function BrochureStudio({ listings, onClose, initialAgent = 0 }: { listin
             {items.length === 0 ? (
               <p className="py-16 text-center text-sm text-muted-foreground">No properties left — close and select some.</p>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className={cn("grid gap-4", preview.pages.length > 1 ? "sm:grid-cols-2" : "mx-auto max-w-[640px]")}>
                 {preview.pages.map((p, i) => (
                   <figure key={p.key} className="space-y-1.5">
                     <Scaled className="rounded-md shadow-sm">{p.node}</Scaled>
                     <figcaption className="text-xs text-muted-foreground">
-                      {String(i + 1).padStart(2, "0")} · {p.key === "closing" ? "Ask Us About" : p.name}
+                      {String(i + 1).padStart(2, "0")} · {p.name}
                     </figcaption>
                   </figure>
                 ))}

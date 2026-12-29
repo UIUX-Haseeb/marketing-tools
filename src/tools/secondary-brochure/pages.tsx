@@ -2,41 +2,28 @@
 /* eslint-disable @next/next/no-img-element */
 
 /**
- * The brochure pages. Each page is a fixed 1080 × 1350 canvas drawn with HTML/CSS
- * (brochure.module.css) in the Project Booklet's look (Figma › Brochure A · Paper & navy),
- * kept short like the portal's old flyer:
+ * The brochure page: one fixed A4 page (1240 × 1754) per property, drawn with HTML/CSS
+ * (brochure.module.css) to the approved Illustrator template — wordmark and For Sale / For Rent;
+ * five photos (a wide and a tall one, three below); building · community in gold; the title's tags
+ * as the headline; a box with the key figures (`keyFigures`) and, on its top edge, the Offering /
+ * Type / Property ID pills; the "Ask us about" panel (secondary, conveyancing, currency) over the
+ * bridge photo; the agent, their contacts and the listing's permit QR; the company line.
  *
- *   one page per property — the wordmark with a For Sale / For Rent chip on the right; under
- *   the photos the location (Material "location_on" icon), the headline, then two label / value pills — Offering · Residential Rent, Type · Apartment —
- *   the property ID in the footer, the title's tags as the headline ("Fully Furnished · Ready
- *   To Move · Mid Floor"), four key figures (`keyFigures`: residential price · beds · baths · size,
- *   commercial price · size · fit-out · plot / payment), under the wordmark and an inset mosaic
- *   of five photos (two across, three below; rounded, inside the margins) in one fixed size on
- *   every page — the cells are about 1.42 : 1, between the portal's 3:2 and 4:3 pictures, so at
- *   most ~6% is trimmed off two edges and the portal's watermark stays. Pages of different property types sit in one
- *   brochure side by side: each page reads its own listing, the layout is the same.
- *   one closing page — the booklet's closing: "Ask Us About…" (the upsell:
- *   secondary, conveyancing, currency), the agent, the company line
- *
- * One listing gives two pages; selecting several gives one page each plus the closing page.
- * Design A is navy, B white (the booklet's B). `buildBrochure()` also returns layout notes.
+ * Every page stands on its own, so one listing is one page and N listings are N pages — property
+ * types can mix. Design A is dark (the template), B light. Without a permit QR the contacts move to
+ * the right margin. `buildBrochure()` also returns layout notes.
  */
 import type { ReactNode } from "react";
 import { IdCard, Mail, Smartphone } from "lucide-react";
 import s from "./brochure.module.css";
 import { Fit } from "./fit";
-import { buildingLine, forLabel, keyFigures, priceTerm } from "./format";
+import { buildingLine, forLabel, keyFigures, offeringLabel } from "./format";
 import { Wordmark } from "./wordmark";
 import { PAGE, type Agent, type Design, type Item, type Listing } from "./types";
 
-/** Module class names by their CSS name: c("page", "w", "p"). */
-const c = (...names: (string | false | null | undefined)[]) =>
-  names
-    .filter(Boolean)
-    .map((n) => s[n as string] ?? "")
-    .join(" ");
+/** Module class names by their CSS name: c("m", "top"). */
+const c = (...names: string[]) => names.map((n) => s[n] ?? "").join(" ");
 
-const pad = (i: number) => String(i).padStart(2, "0");
 const ASSETS = "/tools/secondary-brochure";
 
 export type BrochureInput = {
@@ -45,186 +32,153 @@ export type BrochureInput = {
 };
 export type BrochurePage = { key: string; name: string; node: ReactNode; w: number; h: number };
 
-function Img({ src }: { src?: string }) {
-  if (!src) return <span className={s.empty}>No picture</span>;
-  return <img src={src} alt="" decoding="async" draggable={false} />;
-}
+/** Building / sub-community, then community. */
+const placeOf = (l: Listing) => [buildingLine(l).split(", ").pop(), l.community].filter(Boolean).join(" · ");
 
-function Foot({ text, n }: { text: string; n: string }) {
-  return (
-    <div className={s.foot}>
-      <span>{text}</span>
-      <span>{n}</span>
-    </div>
-  );
-}
-
-/** Sub-community / building, community and (when short enough) city, most specific first. */
-function kickerOf(l: Listing) {
-  const parts = [buildingLine(l).split(", ").pop(), l.community].filter(Boolean) as string[];
-  // The city is implied; it only goes in when the line stays short and no part already names it.
-  const withCity = [...parts, l.city].join(" · ");
-  return withCity.length <= 46 && !parts.some((p) => p.includes(l.city)) ? withCity : parts.join(" · ");
-}
-
-/** Google Material Symbols "location_on" (outlined), for the location pill. */
-function LocationOn() {
-  return (
-    <svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden>
-      <path d="M480-480q33 0 56.5-23.5T560-560q0-33-23.5-56.5T480-640q-33 0-56.5 23.5T400-560q0 33 23.5 56.5T480-480Zm0 294q122-112 181-203.5T720-552q0-109-69.5-178.5T480-800q-101 0-170.5 69.5T240-552q0 71 59 162.5T480-186Zm0 106Q319-217 239.5-334.5T160-552q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 100-79.5 217.5T480-80Zm0-480Z" />
-    </svg>
-  );
-}
-
-/** The title's tags ("Fully Furnished · Ready To Move · Mid Floor") — the page's headline — or the title itself. */
+/** The title's tags ("Fully Furnished · Ready To Move · Mid Floor") — the headline — or the title itself. */
 const tagLine = (l: Listing) => (l.tags.length ? l.tags.join(" · ") : l.title);
 
-/* ── property page ───────────────────────────────────────────────────────── */
-
-function PropertyPage({ item, n, design }: { item: Item; n: string; design: Design }) {
-  const { l, slots } = item;
-  const term = priceTerm(l);
-  const figs = keyFigures(l);
-  const pic = (i: number) => l.photos[slots[i]] ?? l.photos[0];
-  return (
-    <section className={c("page", design === "b" && "w", "p")}>
-      <div className={c("m", "mosaic")}>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <div key={i} className={c("cell", i < 2 ? "half" : "third")}>
-            <Img src={pic(i)} />
-          </div>
-        ))}
-      </div>
-      <div className={c("m", "top")}>
-        <Wordmark className={s.wm} />
-        <span className={s.deal}>{forLabel(l)}</span>
-      </div>
-      <div className={c("m", "place")}>
-        <LocationOn />
-        <span>{kickerOf(l)}</span>
-      </div>
-      <div className={c("m", "blk")}>
-        <Fit className={c("title", "fit")} watch={tagLine(l)} min={0.6} lines={2} label="Headline">
-          {tagLine(l)}
-        </Fit>
-        <div className={s.chips}>
-          <span className={s.kv}>
-            <b>Offering</b>
-            {l.offeringName}
-          </span>
-          <span className={s.kv}>
-            <b>Type</b>
-            {l.propertyType}
-          </span>
-        </div>
-      </div>
-      <div className={c("m", "figs")} style={{ gridTemplateColumns: figs.map((f) => `${f.w}fr`).join(" ") }}>
-        {figs.map((f, i) => (
-          <div key={f.label}>
-            <div className={s.label}>{f.label}</div>
-            <Fit className={c("v", "fit")} watch={f.value} min={0.6} lines={1} label={f.label}>
-              {f.value}
-              {i === 0 && term && <small>{term.replace("per ", "/ ")}</small>}
-            </Fit>
-          </div>
-        ))}
-      </div>
-      <Foot text={`Property ID · ${l.ref}`} n={n} />
-    </section>
-  );
-}
-
-/* ── closing page: Ask Us About + the agent ─────────────────────────────── */
-
-/** Material Symbols, drawn in currentColor: 960 × 960 on a -960 baseline unless `box` says otherwise. */
+/** The template's icons, 34 × 34, 2 px lines. */
 const SERVICES = [
-  {
-    name: "Secondary",
-    text: "Expert support to buy or sell.",
-    box: "0 0 24 24",
-    icon: "M6,19H9.9V13.15h4.2V19H18V10L12,5.45L6,10v9ZM5.3,19.7V9.65L12,4.57l6.7,5.07V19.7H13.4V13.85H10.6V19.7H5.3ZM12,12.23Z",
-  },
-  {
-    name: "Conveyancing",
-    text: "The transfer and its paperwork.",
-    icon: "M380-644v-22h320v22H380Zm0 108v-22h320v22H380Zm98 382H194h284Zm0 22H236q-26.75 0-45.37-18.63Q172-169.25 172-196v-112h120v-520h496v308q-6.5 1-11.46 1.86-4.96.86-10.54 2.14v-290H314v498h222l-22 22H194v90q0 17.85 12.14 29.93Q218.27-154 235-154h243v22Zm94 0v-78l211-210q5-5 10-6.5t10-1.5q5 0 10.5 2t9.5 6l37 38q4 5 6 10t2 10q0 5-2.5 10t-5.41 10L650-132h-78Zm268-230-37-38 37 38ZM600-160h38l144-144-19-19-18-20-145 145v38Zm163-163-18-20 37 39-19-19Z",
-  },
+  { name: "Secondary", text: "Expert support to buy or sell.", icon: <path d="M3 16.5 17 4l14 12.5M7 13.5V29.5H27V13.5M13.5 29.5V20.5H20.5V29.5" /> },
+  { name: "Conveyancing", text: "The transfer and its paperwork.", icon: <path d="M7 3H20.5L27 9.5V31H7ZM20 3.5V10H26.5M12 17H22M12 23H22" /> },
   {
     name: "Currency",
     text: "Exchange for your purchase or rent.",
-    icon: "M528-464q-29 0-48.5-19.5T460-532q0-29 19.5-48.5T528-600q29 0 48.5 19.5T596-532q0 29-19.5 48.5T528-464ZM278-328q-21.5 0-37.75-16.25T224-382v-300q0-21.5 16.25-37.75T278-736h500q21.5 0 37.75 16.25T832-682v300q0 21.5-16.25 37.75T778-328H278Zm34-22h432q0-27 19.63-46.5Q783.25-416 810-416v-232q-27 0-46.5-19.63Q744-687.25 744-714H312q0 27-19.62 46.5Q272.75-648 246-648v232q27 0 46.5 19.62Q312-376.75 312-350Zm402 118H182q-21.5 0-37.75-16.25T128-286v-332h22v332q0 12 10 22t22 10h532v22ZM278-350h-32v-364h32q-13 0-22.5 9.5T246-682v300q0 13 9.5 22.5T278-350Z",
+    icon: (
+      <>
+        <rect x="3" y="6" width="28" height="18.5" rx="3" />
+        <circle cx="17" cy="15.25" r="4" />
+        <path d="M6 29H28" />
+      </>
+    ),
   },
 ];
 
-function Shot({ agent }: { agent: Agent }) {
+function Page({ item, agent, design }: { item: Item; agent: Agent; design: Design }) {
+  const { l, slots, qr } = item;
+  const figs = keyFigures(l);
   return (
-    <div className={s.shot}>
-      <img src={agent.photo ?? undefined} alt="" draggable={false} style={{ transform: `scale(${agent.zoom})` }} />
-    </div>
-  );
-}
-
-function ClosingPage({ agent, design }: { agent: Agent; design: Design }) {
-  return (
-    <section className={c("page", design === "b" && "w", "c")}>
-      <div className={s.ph} style={{ backgroundImage: `url(${ASSETS}/closing-bridge.jpg)` }} />
-      <div className={s.shade} />
+    <section className={c("page", design === "b" ? "light" : "dark")}>
       <div className={c("m", "top")}>
         <Wordmark className={s.wm} />
-        <span className={s.meta}>Let’s Connect</span>
+        <span className={c("caps", "deal")}>{forLabel(l)}</span>
       </div>
-      <div className={c("m", "msg")}>
-        <div className={s.kicker}>Ask Us About</div>
-        <div className={s.rule} />
-        <h2 className={s.h}>More than the keys.</h2>
-        <p className={s.body}>A move in Dubai often comes with more to arrange. We can help with that too — just ask your agent.</p>
-      </div>
-      <div className={c("m", "svc")}>
-        {SERVICES.map((x) => (
-          <div key={x.name}>
-            <div className={s.ico}>
-              <svg viewBox={x.box ?? "0 -960 960 960"} aria-hidden>
-                <path d={x.icon} fill="currentColor" />
-              </svg>
+
+      <div className={c("m", "mosaic")}>
+        {[0, 1, 2, 3, 4].map((i) => {
+          const src = l.photos[slots[i]] ?? l.photos[0];
+          return (
+            <div key={i} className={i === 0 ? c("cell", "wide") : s.cell}>
+              {src ? <img src={src} alt="" decoding="async" draggable={false} /> : <span className={s.empty}>No picture</span>}
             </div>
-            <h3>{x.name}</h3>
-            <div className={s.s}>{x.text}</div>
-          </div>
-        ))}
+          );
+        })}
       </div>
-      <div className={c("m", "agent")}>
-        {agent.photo && <Shot agent={agent} />}
-        <div className={s.who}>
-          <div className={s.nm}>{agent.name}</div>
-          {agent.position && <div className={s.pos}>{agent.position}</div>}
+
+      <Fit className={c("m", "place", "caps", "fit")} watch={placeOf(l)} min={0.6} lines={1} label="Place">
+        {placeOf(l)}
+      </Fit>
+      <Fit className={c("m", "title", "fit")} watch={tagLine(l)} min={0.6} label="Headline">
+        {tagLine(l)}
+      </Fit>
+
+      <div className={c("m", "box")}>
+        <div className={s.pills}>
+          <span className={s.pill}>
+            Offering <b>{offeringLabel(l)}</b>
+          </span>
+          <span className={s.pill}>
+            Type <b>{l.propertyType}</b>
+          </span>
+          <span className={s.pill}>
+            Property ID <b>{l.ref}</b>
+          </span>
         </div>
-        <div className={s.cl}>
+        <div className={s.figs} style={{ gridTemplateColumns: figs.map((f) => `${f.w}fr`).join(" ") }}>
+          {figs.map((f) => (
+            <div key={f.label}>
+              <div className={c("caps", "label")}>{f.label}</div>
+              <Fit className={c("v", "fit")} watch={f.value} min={0.6} lines={1} label={f.label}>
+                {f.value}
+              </Fit>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className={c("m", "ask")}>
+        <div className={s.bridge} style={{ backgroundImage: `url(${ASSETS}/closing-bridge.jpg)` }} />
+        <div className={s.veil} />
+        <div className={c("caps", "askk")}>Ask us about</div>
+        <h2 className={s.h}>More than the keys.</h2>
+        <p className={s.body}>
+          A move in Dubai often comes with more to arrange.
+          <br />
+          We can help with that too — just ask your agent.
+        </p>
+        <div className={s.rule} />
+        <div className={s.svc}>
+          {SERVICES.map((x) => (
+            <div key={x.name}>
+              <svg viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                {x.icon}
+              </svg>
+              <h3>{x.name}</h3>
+              <p>{x.text}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className={c("m", "agent")}>
+        {agent.photo && (
+          <div className={s.shot}>
+            <img src={agent.photo} alt="" draggable={false} style={{ transform: `scale(${agent.zoom})` }} />
+          </div>
+        )}
+        <div className={s.who}>
+          <Fit className={c("nm", "fit")} watch={agent.name} min={0.6} lines={1} label="Agent name">
+            {agent.name}
+          </Fit>
+          {agent.position && (
+            <Fit className={c("caps", "pos", "fit")} watch={agent.position} min={0.7} lines={1} label="Agent title">
+              {agent.position}
+            </Fit>
+          )}
+          {agent.brn && (
+            <div className={s.row}>
+              <IdCard strokeWidth={1.6} />
+              <span>BRN {agent.brn}</span>
+            </div>
+          )}
+        </div>
+        <div className={s.contact}>
+          <div className={s.caps}>Let’s connect</div>
           {agent.mobile && (
-            <div>
-              <Smartphone strokeWidth={1} /> {agent.mobile}
+            <div className={s.row}>
+              <Smartphone strokeWidth={1.6} />
+              <span>{agent.mobile}</span>
             </div>
           )}
           {agent.email && (
-            <div>
-              <Mail strokeWidth={1} /> {agent.email}
+            <div className={s.row}>
+              <Mail strokeWidth={1.6} />
+              <span>{agent.email}</span>
             </div>
           )}
-          {agent.brn && (
-            <div>
-              <IdCard strokeWidth={1} />
-              <span>
-                <b>BRN</b> {agent.brn}
-              </span>
-            </div>
-          )}
+          <div className={s.office}>800ESTATE&nbsp; · &nbsp;providentestate.com</div>
         </div>
+        {qr && (
+          <div className={s.qr}>
+            <img src={qr} alt="Permit QR" draggable={false} />
+          </div>
+        )}
       </div>
+
       <div className={c("m", "legal")}>
-        <div className={s.r}>
-          <span>Provident Real Estate Broker L.L.C · ORN 1933</span>
-          <span>800ESTATE · providentestate.com</span>
-        </div>
-        <p>PROVIDENT® is a registered trademark since 2008 · Copyright © {new Date().getFullYear()} Provident Real Estate</p>
+        <span>Provident Real Estate Broker L.L.C&nbsp; · &nbsp;ORN 1933</span>
+        <span>PROVIDENT® is a registered trademark since 2008&nbsp; · &nbsp;Copyright © {new Date().getFullYear()} Provident Real Estate</span>
       </div>
     </section>
   );
@@ -234,21 +188,19 @@ function ClosingPage({ agent, design }: { agent: Agent; design: Design }) {
 
 export function buildBrochure(design: Design, input: BrochureInput): { pages: BrochurePage[]; notes: string[] } {
   const { items, agent } = input;
-  const pages: BrochurePage[] = items.map((item, i) => ({
+  const pages: BrochurePage[] = items.map((item) => ({
     key: item.l.id,
     name: item.l.ref,
-    node: <PropertyPage item={item} n={pad(i + 1)} design={design} />,
+    node: <Page item={item} agent={agent} design={design} />,
     w: PAGE.w,
     h: PAGE.h,
   }));
-  pages.push({ key: "closing", name: "Ask Us About", node: <ClosingPage agent={agent} design={design} />, w: PAGE.w, h: PAGE.h });
 
   const notes: string[] = [];
   const types = [...new Set(items.map((x) => x.l.propertyType))];
   if (types.length > 1) notes.push(`Mixed property types (${types.join(", ")}): each page shows its own figures — commercial pages swap bedrooms and bathrooms for size and fit-out.`);
-  for (const { l } of items) {
-    if (l.segment === "Commercial" && !l.intro.length) notes.push(`${l.ref}: no description on the listing.`);
-    if (l.photos.length < 3) notes.push(`${l.ref}: only ${l.photos.length} pictures, so some repeat.`);
-  }
+  const noQr = items.filter((x) => !x.qr).map((x) => x.l.ref);
+  if (noQr.length) notes.push(`No permit QR: ${noQr.join(", ")}. Add it under the property’s pictures; without it the page prints with no QR.`);
+  for (const { l } of items) if (l.photos.length < 5) notes.push(`${l.ref}: only ${l.photos.length} pictures, so some repeat.`);
   return { pages, notes };
 }

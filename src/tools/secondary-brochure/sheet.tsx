@@ -4,8 +4,9 @@
  * Template sheet: the brochure page by page at full size, for review and for capturing into Figma
  * (ProvToys-Templates › Secondary Brochures) as editable layers. Fonts are registered as
  * "Google Sans Flex" so Figma maps them. Each page sits in a `figure[data-design]` named as in Figma.
+ * The permit QR shows a placeholder here, so its place is visible; it is never printed in a brochure.
  *
- *   /sheet/secondary                              the first listing on its own (2 pages), designs A and B
+ *   /sheet/secondary                              the first listing on its own, designs A (dark) and B (light)
  *   /sheet/secondary?listing=<ref>                another listing (PR-09102610 …)
  *   /sheet/secondary?listing=<ref>,<ref>,<ref>    several listings in one brochure
  *   /sheet/secondary?listing=all&design=a         every listing in one brochure — the stress test
@@ -16,11 +17,13 @@ import { agentFrom } from "./agent";
 import { headline } from "./format";
 import { buildBrochure } from "./pages";
 import { LISTINGS } from "./real";
-import { DESIGNS, defaultSlots, type Design, type Listing } from "./types";
+import { DESIGNS, PAGE, newItem, type Design, type Listing } from "./types";
 
 const FONTS = [300, 400, 500]
   .map((w) => `@font-face{font-family:"Google Sans Flex";font-style:normal;font-weight:${w};font-display:block;src:url(/tools/secondary-brochure/fonts/GoogleSansFlex-${w}.woff2) format("woff2");}`)
   .join("");
+
+const QR_PLACEHOLDER = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 124"><rect x="1" y="1" width="122" height="122" fill="none" stroke="#1a2942" stroke-width="1.5" stroke-dasharray="6 5"/><text x="62" y="58" font-family="Google Sans Flex, sans-serif" font-size="15" text-anchor="middle" fill="#1a2942">Permit QR</text><text x="62" y="77" font-family="Google Sans Flex, sans-serif" font-size="11" text-anchor="middle" fill="#6b7280">from the listing</text></svg>')}`;
 
 function Row({ id, title, pages }: { id: string; title: string; pages: { name: string; node: ReactNode }[] }) {
   return (
@@ -30,7 +33,7 @@ function Row({ id, title, pages }: { id: string; title: string; pages: { name: s
         {pages.map((p) => (
           <figure key={p.name} data-design={p.name} style={{ margin: 0, display: "flex", flexDirection: "column", gap: 20 }}>
             <figcaption style={{ fontSize: 24, fontWeight: 400, color: "#2f4960" }}>{p.name}</figcaption>
-            <div style={{ width: 1080, height: 1350, position: "relative", flex: "none" }}>{p.node}</div>
+            <div style={{ width: PAGE.w, height: PAGE.h, position: "relative", flex: "none" }}>{p.node}</div>
           </figure>
         ))}
       </div>
@@ -41,14 +44,14 @@ function Row({ id, title, pages }: { id: string; title: string; pages: { name: s
 export function TemplateSheet({ listing, design }: { listing?: string; design?: string }) {
   const refs = listing === "all" ? LISTINGS.map((l) => l.ref) : (listing ?? LISTINGS[0].ref).split(",");
   const list = refs.map((r) => LISTINGS.find((l) => l.ref === r.trim())).filter((l): l is Listing => !!l);
-  const items = (list.length ? list : [LISTINGS[0]]).map((l) => ({ l, slots: defaultSlots(l) }));
+  const items = (list.length ? list : [LISTINGS[0]]).map((l) => ({ ...newItem(l), qr: l.permitQr ?? QR_PLACEHOLDER }));
   const agent = agentFrom(EMPLOYEES[0]);
   const rows = DESIGNS.filter((d) => !design || d.id === design).map((d) => {
     const { pages } = buildBrochure(d.id as Design, { items, agent });
     return {
       id: d.id,
       title: `Brochure ${d.name} — ${items.length === 1 ? `${headline(items[0].l)} · ${items[0].l.ref}` : `${items.length} properties`}`,
-      pages: pages.map((p, k) => ({ name: `Brochure ${d.name} · ${String(k + 1).padStart(2, "0")} ${p.key === "closing" ? "Ask Us About" : "Property"}${items.length > 1 && p.key !== "closing" ? ` ${p.name}` : ""}`, node: p.node })),
+      pages: pages.map((p) => ({ name: `Brochure ${d.name} · ${p.name}`, node: p.node })),
     };
   });
   return (

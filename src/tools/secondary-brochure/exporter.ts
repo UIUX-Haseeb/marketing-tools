@@ -47,7 +47,7 @@ export async function drawFrames(frames: Frame[], pixelRatio: number, onPage?: (
 /**
  * A PDF with one full-page JPEG per page — the smallest valid file: catalog, page tree, and
  * per page a page object, a one-line content stream and a DCT image. Page size is in points
- * (1/72 in); 1080 × 1350 px at 96 dpi is 810 × 1012.5 pt.
+ * (1/72 in): A4 is 595.28 × 841.89 pt.
  */
 export async function pdfOf(canvases: HTMLCanvasElement[], pageW: number, pageH: number, quality = 0.88): Promise<Blob> {
   const enc = new TextEncoder();

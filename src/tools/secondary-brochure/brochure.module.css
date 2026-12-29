@@ -1,31 +1,31 @@
 /*
- * Secondary brochure artwork — fixed 1080 × 1350 (4:5) pages in the Project Booklet's look
- * (booklet.module.css, Figma › Brochure A · Paper & navy): 80 px margins, gold kicker + rule,
- * light Google Sans Flex, one radius (--r) inside the margins, tracked-caps footer, the bridge
- * photo on the closing page. Kept short like the old flyer: one page per property, then one
- * closing page with the "Ask Us About" upsell and the agent.
+ * Secondary brochure artwork — one fixed A4 page (1240 × 1754, 150 dpi) per property, matched to the
+ * approved Illustrator template ("1-page brand template, dark"): 94 px margins, wordmark + deal,
+ * five photos, gold place line, headline, figures box with pills on its top edge, the "Ask us about"
+ * panel over the bridge photo, the agent with the permit QR, the company line.
  *
- * .a  navy (Brochure A)   .w  white (Brochure B)
- * --k text scale for boxes that shrink long copy to fit (set by <Fit>).
+ * .dark  navy (the template)   .light  the same page on the brand's paper
+ * --k text scale for copy that shrinks to fit (set by <Fit>).
+ * Every tracked-caps label is nowrap: Safari measures slightly wider and would wrap it in the PDF.
  */
 
 .page {
-  --navy: #1a2942;
-  --navy-2: #2f4960;
-  --paper: #faf8f4;
-  --mist: #ece7df;
-  --stone: #d4cfc4;
-  --grey: #6b7280;
+  --ink: #fff;
+  --soft: #ece7df;
+  --label: #d4cfc4;
+  --bg: #1a2942;
   --gold: #b0905c;
-  --line: rgba(26, 41, 66, 0.11);
-  --line-dark: rgba(255, 255, 255, 0.14);
-  --r: 16px;
-  width: 1080px;
-  height: 1350px;
+  --gold-2: #d4b482;
+  --edge: rgba(255, 255, 255, 0.28);
+  --pill: rgba(255, 255, 255, 0.85);
+  --hair: rgba(255, 255, 255, 0.27);
+  --blank: #233452;
+  width: 1240px;
+  height: 1754px;
   position: relative;
   overflow: hidden;
-  background: var(--navy);
-  color: #fff;
+  background: var(--bg);
+  color: var(--ink);
   font-family: var(--font-google-sans), "Google Sans Flex", system-ui, sans-serif;
   font-weight: 300;
   -webkit-font-smoothing: antialiased;
@@ -33,107 +33,87 @@
   text-align: left;
 }
 .page * { box-sizing: border-box; }
-.w { background: #fff; color: var(--navy); }
-
-.m { position: absolute; left: 80px; right: 80px; }
-.kicker { font-weight: 500; font-size: 15px; line-height: 1.3; letter-spacing: 0.3em; text-transform: uppercase; color: var(--gold); white-space: nowrap; }
-.rule { width: 96px; height: 1.5px; background: var(--gold); margin: 24px 0 30px; }
-.h { font-weight: 400; font-size: 60px; line-height: 1.08; letter-spacing: -0.02em; margin: 0; }
-.body { font-size: 22px; line-height: 1.6; color: var(--mist); margin: 30px 0 0; max-width: 760px; }
-.w .body { color: var(--navy-2); }
-.label { font-weight: 500; font-size: 13px; line-height: 1.4; letter-spacing: 0.24em; text-transform: uppercase; color: var(--stone); white-space: nowrap; }
-.w .label { color: var(--grey); }
-.ph { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; background: #233452; }
-.ph img, .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pic { overflow: hidden; background: #233452; border-radius: var(--r); }
-.empty { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: rgba(255, 255, 255, 0.35);
-  font-weight: 500; font-size: 13px; letter-spacing: 0.24em; text-transform: uppercase; }
-.wm { display: block; height: 40px; width: auto; color: #fff; }
-.top { top: 92px; display: flex; justify-content: space-between; align-items: center; }
-.meta { font-weight: 500; font-size: 13px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--stone); white-space: nowrap; }
-.foot {
-  position: absolute; left: 80px; right: 80px; bottom: 0; height: 116px; padding-top: 26px;
-  border-top: 1px solid var(--line-dark); display: flex; justify-content: space-between;
-  font-weight: 500; font-size: 12.5px; line-height: 1; letter-spacing: 0.28em; text-transform: uppercase; color: var(--stone); white-space: nowrap;
+.light {
+  --ink: #1a2942;
+  --soft: #2f4960;
+  --label: #6b7280;
+  --bg: #faf9f5;
+  --gold: #9a7a45;
+  --gold-2: #9a7a45;
+  --edge: rgba(26, 41, 66, 0.22);
+  --pill: rgba(26, 41, 66, 0.55);
+  --hair: rgba(26, 41, 66, 0.18);
+  --blank: #ece7df;
 }
-.w .foot { border-color: var(--line); color: var(--grey); }
+
+.m { position: absolute; left: 94px; right: 90px; }
 .fit { overflow: hidden; }
+.caps { font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
 
-/* ── property page: the wordmark, then an inset mosaic of five photos (two across, three below)
-      inside the margins — one fixed size on every page. Cells are ~1.42 : 1 (top 454 × 320,
-      bottom 299 × 210), between the portal's 3:2 and 4:3 pictures, so little is trimmed.
-      Then the booklet cover's copy and figures. ───────────────────────────────────────────── */
-.p .top { top: 84px; height: 54px; }
-.w.p .wm { color: var(--navy); }
-.mosaic { top: 176px; height: 542px; display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: 320px 210px; gap: 12px; }
-.cell { overflow: hidden; background: #233452; min-height: 0; border-radius: var(--r); }
-.half { grid-column: span 3; }
-.third { grid-column: span 2; }
-.cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.w .cell { background: var(--paper); }
-.w.p .meta { color: #fff; }
-.blk { top: 812px; }
-/* Chip row: the deal (a quiet filled chip) then the location (outlined) */
-.chips { display: flex; align-items: center; gap: 12px; min-width: 0; margin-top: 38px; }
-.deal { flex: none; display: inline-flex; align-items: center; height: 54px; padding: 0 24px; border-radius: 999px; background: rgba(236, 231, 223, 0.12); color: var(--mist);
-  font-weight: 500; font-size: 15px; letter-spacing: 0.22em; text-transform: uppercase; white-space: nowrap; }
-.w .deal { background: var(--paper); color: var(--navy-2); }
-/* Location line: the Material location icon in gold, then the place */
-.place { top: 760px; display: flex; align-items: center; gap: 12px; font-size: 22px; line-height: 30px; color: var(--mist); white-space: nowrap; overflow: hidden; }
-.place svg { width: 28px; height: 28px; flex: none; color: var(--gold); }
-.w .place { color: var(--navy-2); }
-/* Label / value pills: an outlined pill holding a filled label and its value */
-.kv { flex: none; display: inline-flex; align-items: center; gap: 22px; height: 62px; padding: 4px 28px 4px 4px; border: 2px solid rgba(236, 231, 223, 0.45); border-radius: 999px;
-  font-weight: 500; font-size: 15px; letter-spacing: 0.22em; text-transform: uppercase; color: #fff; white-space: nowrap; }
-.kv b { font-weight: 500; display: inline-flex; align-items: center; height: 100%; padding: 0 26px; border-radius: 999px; background: rgba(236, 231, 223, 0.12); color: var(--mist); }
-.w .kv { border-color: rgba(26, 41, 66, 0.22); color: var(--navy); }
-.w .kv b { background: var(--paper); color: var(--navy-2); }
-/* Headline: the title's tags, up to two lines */
-.title { font-weight: 400; font-size: calc(68px * var(--k, 1)); line-height: 1.08; letter-spacing: -0.03em; margin: 0 0 0 -3px; }
-.sub { font-size: calc(28px * var(--k, 1)); line-height: 1.25; color: var(--gold); margin-top: 16px; white-space: nowrap; }
-.w .sub { color: var(--gold); }
-.figs { top: 1094px; display: grid; padding-top: 28px; border-top: 1px solid rgba(255, 255, 255, 0.2); }
-.w .figs { border-color: var(--line); }
-.figs > div { min-width: 0; }
-.figs .v { font-weight: 400; font-size: 40px; line-height: 1; letter-spacing: -0.015em; margin-top: 16px; white-space: nowrap; }
-.figs .v small { font-size: 19px; letter-spacing: 0; margin-left: 8px; color: var(--stone); }
-.w .figs .v small { color: var(--grey); }
+/* ── top: wordmark, deal ── */
+.top { top: 56px; height: 50px; display: flex; justify-content: space-between; align-items: center; }
+.wm { display: block; height: 49px; width: auto; color: var(--ink); }
+.deal { font-size: 20px; line-height: 28px; margin: 4px -2px 0 0; }
 
-/* ── closing page: the booklet's closing, with the Ask Us About upsell ─── */
-.c .ph { height: 664px; background-color: #233452; background-repeat: no-repeat; background-size: cover; background-position: center; }
-.c .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(26, 41, 66, 0.88) 0, rgba(26, 41, 66, 0.42) 230px,
-  rgba(26, 41, 66, 0.55) 420px, rgba(26, 41, 66, 0.92) 600px, #1a2942 720px); }
-.w.c .ph { height: 600px; background-size: cover; background-position: 62% 55%; }
-.w.c .shade { bottom: auto; height: 600px; background: linear-gradient(180deg, rgba(26, 41, 66, 0.88) 0, rgba(26, 41, 66, 0.36) 230px, rgba(26, 41, 66, 0.45) 380px, rgba(26, 41, 66, 0.92) 600px); }
-.w.c .msg { color: #fff; }
-.w.c .msg .body { color: var(--mist); }
-.w.c .top .meta { color: var(--gold); }
-.msg { top: 433px; }
-.w .msg { top: 268px; }
-.svc { top: 720px; display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 24px; }
-.svc .ico { color: #fff; }
-.w .svc .ico { color: var(--navy); }
-.svc .ico svg { width: 80px; height: 80px; display: block; margin-left: -8px; }
-.svc h3 { font-weight: 400; font-size: 26px; line-height: 1.2; letter-spacing: -0.01em; margin: 24px 0 0; }
-.svc .s { font-size: 17px; line-height: 1.45; color: var(--stone); margin-top: 6px; }
-.w .svc .s { color: var(--grey); }
-.agent { top: 960px; display: flex; align-items: center; gap: 36px; border-top: 1px solid var(--line-dark); padding-top: 42px; }
-.w .agent { border-color: var(--line); }
-.shot { position: relative; flex: none; width: 140px; height: 140px; border-radius: 50%; overflow: hidden; background: rgba(255, 255, 255, 0.12); }
-.w .shot { background: var(--mist); }
-.shot img { width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: center; }
-.shot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(176, 144, 92, 0.7); }
-.agent .who { flex: 1; min-width: 0; }
-.agent .nm { font-weight: 400; font-size: 36px; line-height: 1.1; letter-spacing: -0.01em; }
-.agent .pos { font-weight: 500; font-size: 15px; line-height: 1.4; letter-spacing: 0.14em; text-transform: uppercase; margin-top: 12px; color: var(--stone); }
-.w .agent .pos { color: var(--grey); }
-.agent .cl { flex: none; display: flex; flex-direction: column; gap: 14px; padding-left: 40px; border-left: 1px solid var(--line-dark); }
-.w .agent .cl { border-color: var(--line); }
-.agent .cl div { display: flex; align-items: center; gap: 14px; font-size: 19px; line-height: 1.3; white-space: nowrap; }
-.w .agent .cl div { color: var(--navy-2); }
-.agent .cl svg { width: 22px; height: 22px; color: var(--gold); flex: none; }
-.agent .cl b { white-space: nowrap; font-weight: 500; font-size: 13px; letter-spacing: 0.2em; margin-right: 6px; }
-.legal { top: 1194px; border-top: 1px solid var(--line-dark); padding-top: 26px; color: var(--stone); }
-.w .legal { border-color: var(--line); color: var(--grey); }
-.legal .r { display: flex; justify-content: space-between; gap: 24px; font-weight: 500; font-size: 12.5px; line-height: 1.3; letter-spacing: 0.2em; text-transform: uppercase; white-space: nowrap; }
-.legal p { margin: 14px 0 0; font-size: 15px; line-height: 1.4; white-space: nowrap; }
+/* ── five photos: a wide one and a tall one, three below ── */
+.mosaic { top: 146px; height: 701px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 409px 272px; gap: 20px; }
+.cell { overflow: hidden; border-radius: 12px; background: var(--blank); min-height: 0; min-width: 0; }
+.wide { grid-column: span 2; }
+/* Trimmed mostly from the right (the wide one from the top), so the portal's watermark (lower left) stays whole. */
+.cell img { width: 100%; height: 100%; object-fit: cover; object-position: 8% 50%; display: block; }
+.wide img { object-position: 50% 85%; }
+.empty { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: var(--label); font-size: 15px; }
+
+/* ── place, headline ── */
+.place { top: 885px; font-size: calc(20px * var(--k, 1)); line-height: 28px; color: var(--gold); }
+/* One line at 54 px; longer titles shrink, then take two lines inside the same space. */
+.title { top: 920px; max-height: 102px; padding-bottom: 0.16em; font-weight: 400; font-size: calc(54px * var(--k, 1)); line-height: 1.16; letter-spacing: -0.025em; margin-left: -3px; }
+
+/* ── figures box, with the pills sitting on its top edge ── */
+.box { top: 1049px; height: 143px; border: 1px solid var(--edge); border-radius: 20px; }
+.pills { position: absolute; left: 30px; top: -19px; display: flex; gap: 12px; }
+.pill { display: flex; align-items: center; gap: 8px; height: 37px; padding: 0 18px; border: 1px solid var(--pill); border-radius: 19px; background: var(--bg);
+  font-size: 17px; line-height: 1; color: var(--soft); white-space: nowrap; }
+.pill b { font-weight: 500; }
+.figs { position: absolute; left: 37px; right: 20px; top: 36px; display: grid; }
+.figs > div { min-width: 0; padding-right: 14px; }
+.label { font-size: 16px; line-height: 24px; color: var(--label); }
+.v { font-size: calc(40px * var(--k, 1)); line-height: 54px; letter-spacing: -0.025em; white-space: nowrap; margin-top: 2px; }
+
+/* ── "Ask us about" panel over the bridge photo ── */
+.ask { top: 1233px; height: 212px; border-radius: 20px; overflow: hidden; background-color: #1a2942; }
+.bridge, .veil { position: absolute; inset: 0; }
+.bridge { background-repeat: no-repeat; background-size: 1056px auto; background-position: 0 -230px; }
+.veil { background: linear-gradient(90deg, rgba(26, 41, 66, 0.83), rgba(30, 45, 72, 0.7)); }
+.light .ask { background-color: #eceef1; }
+.light .veil { background: linear-gradient(90deg, rgba(241, 242, 244, 0.92), rgba(238, 240, 244, 0.8)); }
+.askk { position: absolute; left: 36px; top: 29px; font-size: 15px; line-height: 21px; color: var(--gold-2); }
+.h { position: absolute; left: 36px; top: 51px; margin: 0; font-weight: 400; font-size: 38px; line-height: 50px; letter-spacing: -0.025em; white-space: nowrap; }
+.body { position: absolute; left: 417px; top: 34px; margin: 0; font-size: 21px; line-height: 30.5px; letter-spacing: -0.01em; white-space: nowrap; }
+.rule { position: absolute; left: 36px; right: 36px; top: 118px; height: 1px; background: var(--hair); }
+.svc { position: absolute; left: 36px; right: 0; top: 135px; display: grid; grid-template-columns: 335px 335px 1fr; }
+.svc > div { position: relative; padding-left: 46px; white-space: nowrap; }
+.svc svg { position: absolute; left: -2px; top: 7px; width: 34px; height: 34px; color: var(--gold-2); }
+.svc h3 { margin: 0; font-weight: 400; font-size: 22px; line-height: 30px; letter-spacing: -0.01em; }
+.svc p { margin: 0; font-size: 16px; line-height: 21px; }
+
+/* ── agent, contact, permit QR ── */
+.agent { top: 1487px; height: 148px; display: flex; align-items: center; }
+.shot { flex: none; width: 118px; height: 148px; border-radius: 10px; overflow: hidden; background: var(--blank); margin-right: 28px; }
+.shot img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; transform-origin: center 40%; }
+.who { flex: 1; min-width: 0; padding-right: 24px; }
+.nm { font-weight: 400; font-size: calc(34px * var(--k, 1)); line-height: 46px; letter-spacing: -0.015em; white-space: nowrap; }
+.pos { font-size: calc(15px * var(--k, 1)); line-height: 22px; color: var(--label); margin-top: 6px; }
+.row { display: flex; align-items: center; gap: 11px; font-size: 20px; line-height: 30px; color: var(--soft); white-space: nowrap; }
+.row svg { flex: none; width: 24px; height: 24px; margin-left: -2px; color: var(--gold); }
+.who .row { margin-top: 9px; }
+.contact { flex: none; }
+.contact .caps { font-size: 15px; line-height: 22px; color: var(--gold); margin-bottom: 11px; }
+.contact .row + .row { margin-top: 1px; font-size: 19px; }
+.office { font-size: 17px; line-height: 24px; color: var(--soft); margin-top: 7px; white-space: nowrap; }
+.qr { flex: none; width: 148px; height: 148px; padding: 12px; margin-left: 32px; border-radius: 8px; background: #fff; }
+.qr img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+/* ── company line ── */
+.legal { top: 1673px; display: flex; justify-content: space-between; align-items: center; font-size: 17px; line-height: 26px; color: var(--soft); white-space: nowrap; }
+.legal span + span { font-size: 15px; }

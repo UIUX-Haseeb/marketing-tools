@@ -55,6 +55,9 @@ export type Listing = {
   photoRatios: number[];
   photoRatio: number;
   floorplan: string | null;
+  /** The listing's Trakheesi permit QR as a picture. The stage data has none (permit records were
+   *  left out); the portal fills it, or it is added in the Brochure dialog. */
+  permitQr: string | null;
   description: string;
   /** Description paragraphs before any list or heading, call-to-action lines removed. */
   intro: string[];
@@ -70,21 +73,21 @@ export type Agent = {
   name: string;
   position: string;
   photo: string | null;
-  /** Headshot size inside its circle, 1–3. */
+  /** Headshot size inside its frame, 1–3. */
   zoom: number;
   mobile: string;
   email: string;
   brn: string;
 };
 
-/** A · Navy (the booklet's A cover), B · White (its B). */
+/** A · Dark (navy, the approved template), B · Light (the same page on the brand's paper). */
 export type Design = "a" | "b";
 export const DESIGNS: { id: Design; name: string }[] = [
-  { id: "a", name: "A · Navy" },
-  { id: "b", name: "B · White" },
+  { id: "a", name: "A · Dark" },
+  { id: "b", name: "B · Light" },
 ];
 
-/** The five pictures on a property page — two across the top, three below: indexes into `photos`. */
+/** The five pictures on a property page — a wide and a tall one on top, three below: indexes into `photos`. */
 export type Slots = number[];
 
 /** The listing's first five pictures in its usual shape (others fill in if it has fewer). */
@@ -95,9 +98,10 @@ export function defaultSlots(l: Listing): Slots {
   return [0, 1, 2, 3, 4].map((k) => order[k % Math.max(order.length, 1)] ?? 0);
 }
 
-/** One property in a brochure: the listing and its picture picks. */
-export type Item = { l: Listing; slots: Slots };
+/** One property in a brochure: the listing, its picture picks and its permit QR. */
+export type Item = { l: Listing; slots: Slots; qr: string | null };
 
-export const newItem = (l: Listing): Item => ({ l, slots: defaultSlots(l) });
+export const newItem = (l: Listing): Item => ({ l, slots: defaultSlots(l), qr: l.permitQr });
 
-export const PAGE = { w: 1080, h: 1350 } as const;
+/** A4 at 150 dpi, and the same in PDF points. */
+export const PAGE = { w: 1240, h: 1754, ptW: 595.28, ptH: 841.89 } as const;

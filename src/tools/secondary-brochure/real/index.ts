@@ -114,6 +114,7 @@ function toListing(r: Raw): Listing {
     photoRatios: r.photoRatios,
     photoRatio: r.photoRatio,
     floorplan: r.floorplan ? `${folder}/${r.floorplan}` : null,
+    permitQr: null,
     description: r.description ?? "",
     intro,
     features,

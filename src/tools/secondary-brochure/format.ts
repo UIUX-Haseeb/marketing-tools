@@ -27,22 +27,23 @@ export const headline = (l: Listing) =>
 
 const cheques = (l: Listing) => (l.cheques ? `${l.cheques} ${l.cheques === 1 ? "cheque" : "cheques"}` : "");
 
+/** "Residential rent", as the pill prints the portal's "Residential Rent". */
+export const offeringLabel = (l: Listing) => l.offeringName.charAt(0) + l.offeringName.slice(1).toLowerCase();
+
 /**
- * The four key figures under the headline. Residential: price · bedrooms · bathrooms · built-up
- * (· plot). Commercial has no bedrooms, so: price, then up to three of size · fit-out · plot ·
- * payment — whichever the listing has (the business centre only has a size). `w` is each
- * column's share of the row.
+ * The key figures in the box. Residential: price · bed · bath · built-up (· plot). Commercial has
+ * no bedrooms, so: price, then up to three of size · fit-out · plot · payment — whichever the
+ * listing has (the business centre only has a size). `w` is each column's share of the row.
  */
 export function keyFigures(l: Listing): { label: string; value: string; w: number }[] {
-  const price = { label: l.offering === "Rent" ? "Annual Rent" : "Price", value: money(l), w: 1.7 };
+  const term = priceTerm(l).replace("per ", " / ");
+  const price = { label: l.offering === "Rent" ? "Annual Rent" : "Price", value: `${money(l)}${term}` };
   if (l.segment === "Residential") {
-    const area = l.size ? (l.plot ? `${int(l.size)} · ${int(l.plot)}` : sqft(l.size)) : "—";
-    return [
-      price,
-      { label: "Bedrooms", value: /studio/i.test(l.beds) ? "Studio" : l.beds || "—", w: 0.7 },
-      { label: "Bathrooms", value: l.baths || "—", w: 0.75 },
-      { label: l.plot ? "Built-up · Plot sq.ft" : "Built-up", value: area, w: 1.25 },
-    ];
+    const beds = { label: "Bed", value: /studio/i.test(l.beds) ? "Studio" : l.beds || "—" };
+    const baths = { label: "Bath", value: l.baths || "—" };
+    const size = { label: "Built-up", value: sqft(l.size) || "—" };
+    if (l.plot) return [{ ...price, w: 370 }, { ...beds, w: 95 }, { ...baths, w: 95 }, { ...size, w: 220 }, { label: "Plot", value: sqft(l.plot), w: 220 }];
+    return [{ ...price, w: 464 }, { ...beds, w: 170 }, { ...baths, w: 146 }, { ...size, w: 220 }];
   }
   const rest = [
     { label: "Size", value: sqft(l.size) },
@@ -50,7 +51,7 @@ export function keyFigures(l: Listing): { label: string; value: string; w: numbe
     { label: "Plot", value: sqft(l.plot) },
     { label: "Payment", value: l.offering === "Rent" ? cheques(l) : "" },
   ].filter((f) => f.value);
-  return [price, ...rest.slice(0, 3).map((f) => ({ ...f, w: 1 }))];
+  return [{ ...price, w: 380 }, ...rest.slice(0, 3).map((f) => ({ ...f, w: 210 }))];
 }
 
 export const forLabel = (l: Listing) => (l.offering === "Rent" ? "For Rent" : "For Sale");
