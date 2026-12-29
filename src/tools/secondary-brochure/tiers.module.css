@@ -70,7 +70,8 @@
 .details > div:last-child { border-bottom: 2px solid var(--hair); height: calc(var(--row) + 2px); }
 .details dt { flex: none; color: var(--label); }
 .details dd { min-width: 0; font-weight: 400; text-align: right; }
-.details dd .one { font-size: calc(var(--fs) * var(--k, 1)); line-height: 28px; }
+/* A long value takes two lines at full size before it shrinks. */
+.val { font-size: calc(var(--fs) * var(--k, 1)); line-height: 1.25; text-wrap: balance; }
 
 .bullets { list-style: none; }
 .bullets li { position: relative; padding-left: 26px; }

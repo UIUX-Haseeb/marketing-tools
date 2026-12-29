@@ -128,9 +128,9 @@ function Details({ rows, className }: { rows: [string, string][]; className: str
         <div key={k}>
           <dt>{k}</dt>
           <dd>
-            <Line className={s.one} label={k}>
+            <Fit className={s.val} watch={v} min={0.7} lines={2} label={k}>
               {v}
-            </Line>
+            </Fit>
           </dd>
         </div>
       ))}
