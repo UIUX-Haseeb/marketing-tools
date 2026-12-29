@@ -19,7 +19,7 @@ import { agentFrom } from "./agent";
 import { buildingName, headline, money } from "./format";
 import { buildBrochure } from "./pages";
 import { LISTINGS } from "./real";
-import { DESIGNS, PAGE, tierOf, newItem, type Listing } from "./types";
+import { DESIGNS, PAGE, tierOf, newItem, withPhotos, type Listing } from "./types";
 
 const FONTS = [300, 400, 500]
   .map((w) => `@font-face{font-family:"Google Sans Flex";font-style:normal;font-weight:${w};font-display:block;src:url(/tools/secondary-brochure/fonts/GoogleSansFlex-${w}.woff2) format("woff2");}`)
@@ -46,7 +46,7 @@ function Row({ id, title, pages }: { id: string; title: string; pages: { name: s
 export function TemplateSheet({ listing, design, layout, together }: { listing?: string; design?: string; layout?: string; together?: string }) {
   const refs = listing === "all" ? LISTINGS.map((l) => l.ref) : (listing ?? LISTINGS[0].ref).split(",");
   const list = refs.map((r) => LISTINGS.find((l) => l.ref === r.trim())).filter((l): l is Listing => !!l);
-  const items = (list.length ? list : [LISTINGS[0]]).map((l) => ({ ...newItem(l), qr: l.permitQr ?? QR_PLACEHOLDER }));
+  const items = (list.length ? list : [LISTINGS[0]]).map((l) => ({ ...withPhotos(newItem(l), true), qr: l.permitQr ?? QR_PLACEHOLDER }));
   const agent = agentFrom(EMPLOYEES[0]);
   const oneName = `${headline(items[0].l)} · ${items[0].l.ref}`;
   const rows =

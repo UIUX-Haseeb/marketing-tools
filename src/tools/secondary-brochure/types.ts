@@ -50,6 +50,10 @@ export type Listing = {
   status: string;
   /** Local copies of the uploaded pictures (watermarked), in the portal's order. */
   photos: string[];
+  /** The same pictures with the logo taken off (the trial, see README › Watermarks), and the places in
+   *  that list where a trace of it still shows. */
+  cleanPhotos: string[];
+  traces: number[];
   /** Each picture's width / height, and the listing's usual one (the median) — the brochure's
    *  photo cells take this shape so every picture is shown whole. */
   photoRatios: number[];
@@ -142,6 +146,9 @@ export function defaultSlots(l: Listing, set: SlotSet): Slots {
 
 /** One property in a brochure: the listing, its picture picks per design, and its permit QR. */
 export type Item = { l: Listing; slots: Record<SlotSet, Slots>; qr: string | null };
+
+/** The property with the pictures the brochure should show: the logo taken off, or as on the portal. */
+export const withPhotos = (x: Item, clean: boolean): Item => (clean ? { ...x, l: { ...x.l, photos: x.l.cleanPhotos } } : x);
 
 export const newItem = (l: Listing): Item => ({
   l,

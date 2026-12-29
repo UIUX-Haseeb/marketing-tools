@@ -13,6 +13,7 @@
  * → the area section, a second list ("Key Highlights") → highlights; company / RERA / price lines are dropped (the brochure prints those itself).
  */
 import type { Listing, Offering, Section } from "../types";
+import CLEAN from "./clean-photos.json";
 import RAW from "./portal-listings.json";
 
 type Raw = {
@@ -91,6 +92,7 @@ function completionOf(r: Raw) {
 }
 
 function toListing(r: Raw): Listing {
+  const clean = (CLEAN as Record<string, { photos: string[]; trace: number[] } | undefined>)[r.referenceNo];
   const commercial = /commercial/i.test(r.offeringTypeName);
   const { intro, features, highlights, sections } = splitDescription(r.description ?? "");
   const area: Section | null = sections.length
@@ -127,6 +129,8 @@ function toListing(r: Raw): Listing {
     exclusive: !!r.isExclusive,
     status: r.propertyStatusName ?? "Approved",
     photos: r.photos.map((p) => `${folder}/${p}`),
+    cleanPhotos: clean ? clean.photos.map((p) => `/tools/secondary-brochure/${p}`) : r.photos.map((p) => `${folder}/${p}`),
+    traces: clean?.trace ?? [],
     photoRatios: r.photoRatios,
     photoRatio: r.photoRatio,
     floorplan: r.floorplan ? `${folder}/${r.floorplan}` : null,

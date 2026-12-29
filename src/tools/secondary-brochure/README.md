@@ -30,6 +30,19 @@ The brief gave Tier 1 as *below 6M* and Tier 2 as *above 8M*; **6–8M stays in 
 
 **Pictures** fill the places in the portal's order (`SLOT_NAMES`); whole-page pictures (covers) are cropped to the right, which leaves the portal's watermark out of the frame, and the others keep it whole.
 
+## Watermarks (trial)
+
+*Photos* in the settings: **No logo** (the default) or **As on portal**. The clean pictures are made beforehand by `watermark/remove.py`, not in the browser, and only for the 19 demo listings:
+
+1. It starts from the portal's original (`….jpg`), not the watermarked copy (`…-wm.jpg`).
+2. No logo in the original → used as is.
+3. A logo in it (the bold *Provident.*, the older thin *provident.*, or two at once) → the stamp's white and shadow are worked out backwards, the letter edges are refilled from around them and lightly softened. Dark pictures also get a soft fade at the bottom; bright ones don't.
+4. A trace still shows → the picture's number is in `trace` (`real/clean-photos.json`), it says *Trace* in the picker and a note asks for another picture. 51 of 226: nearly all where the original has two logos.
+
+**For the portal**: run it on the server when a photo is uploaded, keep the result next to the original, and give it to staff only. Still to do there: `recipe()` lists which logo each demo listing has (detection works — a logo scores 0.7–0.94, none under 0.22 — but isn't wired in), and traces were marked by eye. The simplest fix is upstream: upload photos without a logo, and let the portal add its own.
+
+Clean pictures: `public/tools/secondary-brochure/clean/<reference>/`.
+
 ## One page
 
 Fixed 1240 × 1754 (A4 at 150 dpi; drawn at 2×, so the PDF is 300 dpi), matched to the approved Illustrator template *1-page brand template, dark* (28 Dec 2026). For one property everything is on the one page. Top to bottom:
@@ -80,6 +93,7 @@ The pop-out and the list follow the same rule (no bed / bath boxes on commercial
 | `format.ts` | Price, sizes, headline, place lines, detail rows, text clipping |
 | `pages.tsx` + `brochure.module.css` | The one-page design, dark and light, + `buildBrochure()` for both layouts |
 | `tiers.tsx` + `tiers.module.css` | The multi-page templates |
+| `watermark/` | The logo remover (Python, run by hand) and the logo shapes it uses |
 | `services.tsx` | The "Ask us about" services and icons |
 | `brochure-studio.tsx`, `scaled.tsx` | The Listing Brochure page; a page fitted to a box |
 | `stage-page.tsx`, `listing-detail.tsx`, `ui.tsx` | Company Listings, the pop-out, small UI pieces (copied from Events) |

@@ -25,7 +25,7 @@ import { headline, moneyShort } from "./format";
 import { buildBrochure } from "./pages";
 import { LISTINGS, agentIndex } from "./real";
 import { Scaled } from "./scaled";
-import { DESIGNS, LAYOUTS, PAGE, defaultSlots, layoutsOf, newItem, slotNames, tierOf, type Agent, type Design, type Item, type Layout, type Listing } from "./types";
+import { DESIGNS, LAYOUTS, PAGE, defaultSlots, layoutsOf, newItem, slotNames, tierOf, withPhotos, type Agent, type Design, type Item, type Layout, type Listing } from "./types";
 
 const MAX = 30;
 const card = "rounded-xl bg-white shadow-[0_2px_12px_rgba(20,28,48,0.08)]";
@@ -150,11 +150,12 @@ function ListingSearch({ label, blocked, taken, full, onPick }: { label: string;
 const iconBtn = "inline-flex size-6 items-center justify-center rounded text-[rgba(20,28,48,0.7)] hover:bg-[#f4f1ec] disabled:opacity-30 disabled:hover:bg-transparent [&_svg]:size-3.5";
 
 /** One property: its template, its pictures, its permit QR and its place in the brochure. */
-function PropertyRow({ item, layout, index, count, open, onToggle, onChange, onMove, onRemove }: {
-  item: Item; layout: Layout; index: number; count: number; open: boolean; onToggle: () => void;
+function PropertyRow({ item, clean, layout, index, count, open, onToggle, onChange, onMove, onRemove }: {
+  item: Item; clean: boolean; layout: Layout; index: number; count: number; open: boolean; onToggle: () => void;
   onChange: (i: Item) => void; onMove: (d: -1 | 1) => void; onRemove: () => void;
 }) {
   const { l } = item;
+  const photos = clean ? l.cleanPhotos : l.photos;
   const set = layout === "multi" ? tierOf(l) : "one";
   const slots = item.slots[set];
   const names = slotNames(l, set);
@@ -165,7 +166,7 @@ function PropertyRow({ item, layout, index, count, open, onToggle, onChange, onM
     <div className="rounded-xl border border-[rgba(20,28,48,0.16)]">
       <div className="flex items-center gap-1 py-1.5 pr-2 pl-1.5">
         <button type="button" onClick={onToggle} className="flex min-w-0 flex-1 items-center gap-2 text-left" aria-expanded={open}>
-          <img src={l.photos[slots[0]]} alt="" className="size-9 shrink-0 rounded-lg object-cover" />
+          <img src={photos[slots[0]]} alt="" className="size-9 shrink-0 rounded-lg object-cover" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px]">
               {count > 1 && `${index + 1}. `}
@@ -195,16 +196,17 @@ function PropertyRow({ item, layout, index, count, open, onToggle, onChange, onM
             ))}
           </div>
           <div className="grid grid-cols-5 gap-1">
-            {l.photos.map((src, i) => (
+            {photos.map((src, i) => (
               <button
                 key={src}
                 type="button"
                 onClick={() => setSlots(slots.map((v, k) => (k === slot ? i : v)))}
-                aria-label={`Picture ${i + 1}`}
+                aria-label={`Picture ${i + 1}${clean && l.traces.includes(i) ? ", trace of the logo" : ""}`}
                 aria-pressed={slots[slot] === i}
-                className={cn("aspect-[4/3] overflow-hidden rounded-md", slots[slot] === i ? "ring-2 ring-[#2f4960] ring-offset-1" : slots.includes(i) ? "" : "opacity-55 hover:opacity-100")}
+                className={cn("relative aspect-[4/3] overflow-hidden rounded-md", slots[slot] === i ? "ring-2 ring-[#2f4960] ring-offset-1" : slots.includes(i) ? "" : "opacity-55 hover:opacity-100")}
               >
                 <img src={src} alt="" className="size-full object-cover" loading="lazy" />
+                {clean && l.traces.includes(i) && <span className="absolute inset-x-0 bottom-0 bg-[#2f4960]/85 text-center text-[10px] leading-4 text-white">Trace</span>}
               </button>
             ))}
           </div>
@@ -244,6 +246,8 @@ const ME = EMPLOYEES[0];
 
 export function BrochureStudio({ items, setItems, leftOut, layout, setLayout }: { /** Listings sent over that couldn't join the others. */ leftOut: string[]; items: Item[]; setItems: (x: Item[]) => void; layout: Layout; setLayout: (x: Layout) => void }) {
   const [design, setDesign] = useState<Design>("a");
+  /** Pictures with the logo taken off, or as on the portal. */
+  const [clean, setClean] = useState(true);
   const [whose, setWhose] = useState<Whose>("me");
   const [colleague, setColleague] = useState(EMPLOYEES[1].id);
   const [short, setShort] = useState<{ id: string; name: string } | null>(null);
@@ -258,7 +262,15 @@ export function BrochureStudio({ items, setItems, leftOut, layout, setLayout }: 
   const person = whose === "me" ? ME : whose === "colleague" ? EMPLOYEES.find((e) => e.id === colleague)! : items[0] ? EMPLOYEES[agentIndex(items[0].l) % EMPLOYEES.length] : ME;
   const name = short?.id === person.id ? short.name : person.fullName;
   const agent: Agent = useMemo(() => ({ ...agentFrom(person), name, zoom }), [person, name, zoom]);
-  const { pages, notes } = useMemo(() => buildBrochure(layout, design, { items, agent }), [layout, design, items, agent]);
+  const { pages, notes } = useMemo(() => {
+    const made = buildBrochure(layout, design, { items: items.map((x) => withPhotos(x, clean)), agent });
+    if (!clean) return made;
+    const seen = items.flatMap(({ l, slots }) => {
+      const n = new Set(slots[layout === "multi" ? tierOf(l) : "one"].filter((i) => l.traces.includes(i))).size;
+      return n ? [`${l.ref}: ${n} ${n === 1 ? "picture still shows" : "pictures still show"} a trace of the logo. Pick others, or upload clean photos to the listing.`] : [];
+    });
+    return { ...made, notes: [...seen, ...made.notes] };
+  }, [layout, design, items, agent, clean]);
   const taken = useMemo(() => new Set(items.map((x) => x.l.id)), [items]);
 
   const update = (i: number, next: Item) => setItems(items.map((x, k) => (k === i ? next : x)));
@@ -348,6 +360,7 @@ export function BrochureStudio({ items, setItems, leftOut, layout, setLayout }: 
                   <PropertyRow
                     key={item.l.id}
                     item={item}
+                    clean={clean}
                     layout={layout}
                     index={i}
                     count={items.length}
@@ -361,6 +374,12 @@ export function BrochureStudio({ items, setItems, leftOut, layout, setLayout }: 
               </div>
             )}
           </Section>
+
+{items.length > 0 && (
+            <Section title="Photos" help={clean ? "The logo is taken off the photos. A trial: check them before sending." : "With the logo, as on the portal."}>
+              <Pills label="Photos" options={[{ id: "clean", name: "No logo" }, { id: "portal", name: "As on portal" }]} value={clean ? "clean" : "portal"} onChange={(v) => setClean(v === "clean")} />
+            </Section>
+          )}
 
           <Section title="Agent" help={`The contact on ${layout === "multi" || items.length > 1 ? "the last page" : "the page"}, from their record. The name can be shortened to fit; the job title cannot be changed.`}>
             <div className="space-y-1.5">
