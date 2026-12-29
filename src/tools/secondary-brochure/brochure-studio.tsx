@@ -25,7 +25,7 @@ import { headline, moneyShort } from "./format";
 import { buildBrochure } from "./pages";
 import { LISTINGS, agentIndex } from "./real";
 import { Scaled } from "./scaled";
-import { DESIGNS, LAYOUTS, PAGE, SLOT_NAMES, defaultSlots, newItem, tierOf, type Agent, type Design, type Item, type Layout, type Listing } from "./types";
+import { DESIGNS, LAYOUTS, PAGE, defaultSlots, layoutsOf, newItem, slotNames, tierOf, type Agent, type Design, type Item, type Layout, type Listing } from "./types";
 
 const MAX = 30;
 const card = "rounded-xl bg-white shadow-[0_2px_12px_rgba(20,28,48,0.08)]";
@@ -63,7 +63,7 @@ function Section({ title, help, children }: { title: string; help?: ReactNode; c
 }
 
 /** "Add a listing": type a reference or title, pick from the list. */
-function ListingSearch({ label, taken, full, onPick }: { label: string; taken: Set<string>; full: boolean; onPick: (l: Listing) => void }) {
+function ListingSearch({ label, blocked, taken, full, onPick }: { label: string; /** Can't join the ones already in. */ blocked: (l: Listing) => boolean; taken: Set<string>; full: boolean; onPick: (l: Listing) => void }) {
   const id = useId();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
@@ -73,6 +73,7 @@ function ListingSearch({ label, taken, full, onPick }: { label: string; taken: S
     return LISTINGS.filter((l) => !taken.has(l.id) && [l.ref, l.title, l.tower, l.subCommunity, l.community].join(" ").toLowerCase().includes(needle));
   }, [q, taken]);
   const pick = (l: Listing) => {
+    if (blocked(l)) return;
     onPick(l);
     setQ("");
     setAt(0);
@@ -122,18 +123,20 @@ function ListingSearch({ label, taken, full, onPick }: { label: string; taken: S
                 id={`${id}-${l.id}`}
                 role="option"
                 aria-selected={i === at}
+                aria-disabled={blocked(l)}
                 onMouseEnter={() => setAt(i)}
                 onMouseDown={(e) => {
                   e.preventDefault();
                   pick(l);
                 }}
-                className={cn("cursor-pointer rounded-lg px-3 py-2 text-[13px] leading-snug", i === at && "bg-[#f4f1ec]")}
+                className={cn("cursor-pointer rounded-lg px-3 py-2 text-[13px] leading-snug", blocked(l) ? "cursor-default opacity-50" : i === at && "bg-[#f4f1ec]")}
               >
                 <span className="block truncate">
                   {l.ref} — {l.title}
                 </span>
                 <span className={cn("block truncate text-xs", soft)}>
                   {l.tower ?? l.subCommunity ?? l.community} · {moneyShort(l)}
+                  {blocked(l) && " · has its own brochure"}
                 </span>
               </li>
             ))}
@@ -154,7 +157,7 @@ function PropertyRow({ item, layout, index, count, open, onToggle, onChange, onM
   const { l } = item;
   const set = layout === "multi" ? tierOf(l) : "one";
   const slots = item.slots[set];
-  const names = SLOT_NAMES[set];
+  const names = slotNames(l, set);
   const [picked, setSlot] = useState(0);
   const slot = Math.min(picked, names.length - 1);
   const setSlots = (next: number[]) => onChange({ ...item, slots: { ...item.slots, [set]: next } });
@@ -165,7 +168,7 @@ function PropertyRow({ item, layout, index, count, open, onToggle, onChange, onM
           <img src={l.photos[slots[0]]} alt="" className="size-9 shrink-0 rounded-lg object-cover" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px]">
-              {layout === "one" && `${index + 1}. `}
+              {count > 1 && `${index + 1}. `}
               {headline(l)}
             </span>
             <span className={cn("block truncate text-xs", soft)}>
@@ -239,7 +242,7 @@ type Whose = "me" | "listing" | "colleague";
 /** No sign-in here: "Me" is the first demo employee. */
 const ME = EMPLOYEES[0];
 
-export function BrochureStudio({ items, setItems, layout, setLayout }: { items: Item[]; setItems: (x: Item[]) => void; layout: Layout; setLayout: (x: Layout) => void }) {
+export function BrochureStudio({ items, setItems, leftOut, layout, setLayout }: { /** Listings sent over that couldn't join the others. */ leftOut: string[]; items: Item[]; setItems: (x: Item[]) => void; layout: Layout; setLayout: (x: Layout) => void }) {
   const [design, setDesign] = useState<Design>("a");
   const [whose, setWhose] = useState<Whose>("me");
   const [colleague, setColleague] = useState(EMPLOYEES[1].id);
@@ -265,9 +268,12 @@ export function BrochureStudio({ items, setItems, layout, setLayout }: { items: 
     setItems(next);
   };
   const add = (l: Listing) => {
-    const multi = layout === "multi"; // one property only: a new pick takes the place of the last
-    if (multi || !items.length) setOpenId(l.id);
-    setItems(multi ? [newItem(l)] : [...items, newItem(l)]);
+    // Multi-page is one property only: a new pick takes the place of the last. The first one sets the design.
+    if (layout === "multi" || !items.length) {
+      setOpenId(l.id);
+      setLayout(layoutsOf(l)[0]);
+      setItems([newItem(l)]);
+    } else setItems([...items, newItem(l)]);
   };
 
   async function download() {
@@ -312,19 +318,29 @@ export function BrochureStudio({ items, setItems, layout, setLayout }: { items: 
           <Section
             title="Design"
             help={
-              layout === "multi"
-                ? "For one property. The right template is chosen automatically."
-                : items.length > 1
-                  ? "One A4 page per property, with the agent on every page. Multi-page is for one property: remove the others to use it."
-                  : "One A4 page per property, with the agent on every page."
+              !items.length
+                ? "Add a listing first: its price sets the design."
+                : layout === "multi"
+                  ? "For one property. The right template is chosen automatically."
+                  : items.length > 1
+                    ? "One A4 page per property, then a last page with the agent. Multi-page is for one property: remove the others to use it."
+                    : "Everything on one A4 page. Add more listings for a page each."
             }
           >
-            <Pills label="Layout" options={LAYOUTS.map((o) => ({ ...o, disabled: o.id === "multi" && items.length > 1 }))} value={layout} onChange={setLayout} />
-            {layout === "one" && <Pills label="Colour" options={DESIGNS} value={design} onChange={setDesign} />}
+            {items.length > 0 && (
+              <Pills
+                label="Layout"
+                options={LAYOUTS.filter((o) => items.every((x) => layoutsOf(x.l).includes(o.id))).map((o) => ({ ...o, disabled: o.id === "multi" && items.length > 1 }))}
+                value={layout}
+                onChange={setLayout}
+              />
+            )}
+            {items.length > 0 && layout === "one" && <Pills label="Colour" options={DESIGNS} value={design} onChange={setDesign} />}
           </Section>
 
-          <Section title={layout === "multi" ? "Property" : `Properties · ${items.length}`} help={layout === "multi" ? undefined : `One page each, in this order. Up to ${MAX}.`}>
-            <ListingSearch label={layout === "multi" && items.length ? "Change the listing" : "Add a listing"} taken={taken} full={layout === "one" && items.length >= MAX} onPick={add} />
+          <Section title={items.length < 2 ? "Property" : `Properties · ${items.length}`} help={items.length < 2 ? undefined : `One page each, in this order. Up to ${MAX}.`}>
+            <ListingSearch label={layout === "multi" && items.length ? "Change the listing" : "Add a listing"} blocked={(l) => layout === "one" && items.length > 0 && !layoutsOf(l).includes("one")} taken={taken} full={layout === "one" && items.length >= MAX} onPick={add} />
+            {leftOut.length > 0 && <p role="status" className={cn("text-xs", soft)}>Left out: {leftOut.join(", ")} — each has its own multi-page brochure. Make it separately.</p>}
             {items.length > 0 && (
               <div className="space-y-2">
                 {items.map((item, i) => (
@@ -345,7 +361,7 @@ export function BrochureStudio({ items, setItems, layout, setLayout }: { items: 
             )}
           </Section>
 
-          <Section title="Agent" help={`The contact on ${layout === "multi" ? "the closing page" : "each page"}, from their record. The name can be shortened to fit; the job title cannot be changed.`}>
+          <Section title="Agent" help={`The contact on ${layout === "multi" || items.length > 1 ? "the last page" : "the page"}, from their record. The name can be shortened to fit; the job title cannot be changed.`}>
             <div className="space-y-1.5">
               <p className="text-[13px]">Whose card</p>
               <Pills label="Whose card" options={[{ id: "me", name: "Me" }, { id: "listing", name: "Listing’s agent" }, { id: "colleague", name: "Colleague" }]} value={whose} onChange={setWhose} />

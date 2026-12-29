@@ -117,3 +117,44 @@
 /* ── company line ── */
 .legal { top: 1673px; display: flex; justify-content: space-between; align-items: center; font-size: 17px; line-height: 26px; color: var(--soft); white-space: nowrap; }
 .legal span + span { font-size: 15px; }
+
+/* ── one of several properties: taller pictures; description, features and permit QR below ── */
+.many .mosaic { height: 799px; grid-template-rows: 525px 254px; }
+.many .place { top: 981px; }
+.many .title { top: 1016px; }
+.many .box { top: 1145px; }
+.about { top: 1338px; height: 290px; display: flex; align-items: flex-start; }
+.text { flex: 1; min-width: 0; }
+.lines { flex: none; width: 300px; margin-left: 48px; }
+.aboutk { font-size: 16px; line-height: 24px; color: var(--gold); margin-bottom: 12px; }
+.copy { overflow: hidden; max-height: 254px; font-size: calc(20px * var(--k, 1)); line-height: 1.58; color: var(--soft); }
+.copy p { margin: 0; }
+.copy p + p { margin-top: 0.6em; }
+.copy ul { list-style: none; margin: 0; padding: 0; line-height: 1.35; }
+.copy li { position: relative; padding-left: 20px; }
+.copy li + li { margin-top: 0.62em; }
+.copy li::before { content: ""; position: absolute; left: 1px; top: 0.52em; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+.about .qr { width: 168px; height: 168px; margin-left: 40px; }
+
+/* ── the last page of several: the panel over the whole bridge photo, then the agent ── */
+.closing .ask { top: 146px; height: 1108px; }
+.closing .bridge { background-size: auto 1108px; background-position: 62% 0; }
+.closing .veil { background: linear-gradient(rgba(26, 41, 66, 0.78) 0, rgba(26, 41, 66, 0.52) 380px, rgba(26, 41, 66, 0.5) 640px, rgba(26, 41, 66, 0.96) 880px); }
+.light.closing .veil { background: linear-gradient(rgba(241, 242, 244, 0.9) 0, rgba(241, 242, 244, 0.62) 380px, rgba(241, 242, 244, 0.55) 640px, rgba(241, 242, 244, 0.97) 880px); }
+.closing .askk { left: 56px; top: 64px; font-size: 20px; line-height: 28px; }
+.closing .h { left: 52px; top: 102px; font-size: 100px; line-height: 120px; }
+.closing .body { left: 56px; top: 246px; font-size: 30px; line-height: 45px; }
+.closing .rule { left: 56px; right: 56px; top: 880px; }
+.closing .svc { left: 56px; right: 40px; top: 922px; grid-template-columns: 318px 318px 1fr; }
+.closing .svc > div { padding-left: 0; }
+.closing .svc svg { position: static; display: block; margin-left: -4px; width: 42px; height: 42px; }
+.closing .svc h3 { font-size: 28px; line-height: 38px; margin-top: 16px; }
+.closing .svc p { font-size: 19px; line-height: 27px; }
+.closing .agent { top: 1318px; height: 270px; }
+.closing .shot { width: 215px; height: 270px; margin-right: 44px; }
+.closing .nm { font-size: calc(50px * var(--k, 1)); line-height: 64px; }
+.closing .pos { font-size: calc(18px * var(--k, 1)); line-height: 26px; }
+.closing .who .row { margin-top: 16px; }
+.closing .contact .caps { font-size: 17px; line-height: 24px; margin-bottom: 16px; }
+.closing .row, .closing .contact .row + .row { font-size: 23px; line-height: 36px; }
+.closing .office { font-size: 20px; line-height: 28px; margin-top: 12px; }

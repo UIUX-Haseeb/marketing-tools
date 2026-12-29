@@ -113,6 +113,10 @@ export function tierOf(l: Listing): Tier {
   return [...TIERS].reverse().find((t) => l.price >= t.from)?.id ?? 1;
 }
 
+/** The designs a listing can have, the usual one first: Tier 1 the single page, Tier 2 the multi-page
+ *  brochure (each can switch), Tier 3 the multi-page brochure only. */
+export const layoutsOf = (l: Listing): Layout[] => (({ 1: ["one", "multi"], 2: ["multi", "one"], 3: ["multi"] }) satisfies Record<Tier, Layout[]>)[tierOf(l)];
+
 /** Picture picks: indexes into `photos`, one per picture on the pages. */
 export type Slots = number[];
 /** Each design has its own pictures: "one" for the A4 page, 1–3 for the tiers. */
@@ -123,15 +127,17 @@ export const SLOT_NAMES: Record<SlotSet, string[]> = {
   one: ["Main", "Tall", "Bottom 1", "Bottom 2", "Bottom 3"],
   1: ["Cover", "About", "Details", "Gallery 1", "Gallery 2", "Gallery 3", "Gallery 4", "Gallery 5"],
   2: ["Cover", "About", "Features", "Features, tall", "Community", "Community 2", "Community 3", "Details"],
-  3: ["Cover", "Page 3", "Page 4", "Page 5", "Page 6, top", "Page 6, bottom", "Page 7", "Page 8", "Details"],
+  3: ["Cover", "Pair 1, top", "Pair 1, bottom", "Description 1", "Pair 2, top", "Pair 2, bottom", "Pair 3, top", "Pair 3, bottom", "Description 2", "Details", "Pair 4, top", "Pair 4, bottom"],
 };
+/** The places a listing fills. Tier 3 leaves its last pair out when there aren't enough pictures for it. */
+export const slotNames = (l: Listing, set: SlotSet): string[] => (set === 3 && l.photos.length < SLOT_NAMES[3].length ? SLOT_NAMES[3].slice(0, 10) : SLOT_NAMES[set]);
 
 /** The listing's first pictures in its usual shape (others fill in if it has fewer, then they repeat). */
 export function defaultSlots(l: Listing, set: SlotSet): Slots {
   const fits = l.photos.map((_, i) => i).filter((i) => Math.abs((l.photoRatios[i] ?? l.photoRatio) / l.photoRatio - 1) < 0.08);
   const rest = l.photos.map((_, i) => i).filter((i) => !fits.includes(i));
   const order = [...fits, ...rest];
-  return SLOT_NAMES[set].map((_, k) => order[k % Math.max(order.length, 1)] ?? 0);
+  return slotNames(l, set).map((_, k) => order[k % Math.max(order.length, 1)] ?? 0);
 }
 
 /** One property in a brochure: the listing, its picture picks per design, and its permit QR. */

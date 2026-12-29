@@ -8,7 +8,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { BrochureStudio } from "./brochure-studio";
 import { StagePage } from "./stage-page";
-import { newItem, type Item, type Layout, type Listing } from "./types";
+import { layoutsOf, newItem, type Item, type Layout, type Listing } from "./types";
 
 type View = "brochure" | "listings";
 const VIEWS: { id: View; name: string }[] = [
@@ -19,13 +19,18 @@ const VIEWS: { id: View; name: string }[] = [
 export default function SecondaryBrochureTool() {
   const [view, setView] = useState<View>("brochure");
   const [items, setItems] = useState<Item[]>([]);
-  const [layout, setLayout] = useState<Layout>("multi");
+  const [layout, setLayout] = useState<Layout>("one");
+  const [leftOut, setLeftOut] = useState<string[]>([]);
 
   /** From Company Listings: these become the brochure, keeping the settings of any already in it.
-   *  Multi-page is for one property, so several open as One page. */
+   *  One opens in its usual design. Several are one page each, which leaves out any that only come as a
+   *  multi-page brochure — unless there is nothing else, when the first of them opens. */
   const send = (listings: Listing[]) => {
-    setItems(listings.map((l) => items.find((x) => x.l.id === l.id) ?? newItem(l)));
-    if (listings.length > 1) setLayout("one");
+    const single = listings.filter((l) => layoutsOf(l).includes("one"));
+    const use = listings.length === 1 ? listings : single.length ? single : listings.slice(0, 1);
+    setLeftOut(listings.filter((l) => !use.includes(l)).map((l) => l.ref));
+    setItems(use.map((l) => items.find((x) => x.l.id === l.id) ?? newItem(l)));
+    setLayout(use.length > 1 ? "one" : layoutsOf(use[0])[0]);
     setView("brochure");
   };
 
@@ -38,7 +43,7 @@ export default function SecondaryBrochureTool() {
           </button>
         ))}
       </div>
-      {view === "brochure" ? <BrochureStudio items={items} setItems={setItems} layout={layout} setLayout={setLayout} /> : <StagePage onBrochure={send} />}
+      {view === "brochure" ? <BrochureStudio items={items} setItems={(x) => { setItems(x); setLeftOut([]); }} leftOut={leftOut} layout={layout} setLayout={setLayout} /> : <StagePage onBrochure={send} />}
     </div>
   );
 }

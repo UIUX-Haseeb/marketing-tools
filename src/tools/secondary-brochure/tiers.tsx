@@ -7,8 +7,9 @@
  *
  *   Tier 1 (Fairway Residence)       cover · about + details · gallery · closing             4 pages
  *   Tier 2 (Burj Binghatti)          cover · about · features · community · details · closing 6 pages
- *   Tier 3 (Casa Canal)              cover · intro · photo · photo + text · photo · two photos ·
- *                                    photo · photo + text · details · closing                10 pages
+ *   Tier 3 (Casa Canal)              cover · intro · two photos · photo + text · two photos ·
+ *                                    two photos · two photos · photo + text · details · closing
+ *                                    10 pages, or 9 with fewer than 12 pictures
  *
  * Several properties make one brochure: each one's own pages, then a single closing page with every
  * permit QR on it. Everything printed comes from the listing; a part it doesn't have is left out or
@@ -344,12 +345,16 @@ function tier3({ l, slots }: Item, start: number): [string, ReactNode][] {
   const third = clipParas(others, 640);
   const rows = detailRows(l, ["Price", "Per sqft", "Offering Type", "Property Type", "Category", "Furnishing", "Completion", "Unit size", "Sub-community", "Community", "City", "Reference"]);
   const half = Math.ceil(rows.length / 2);
-  const full = (i: number, key: string): ReactNode => (
+  const lastPair = slots[3].length > 10;
+  /** Two pictures, edge to edge, each about its own shape — so the watermark stays its usual size. */
+  const pair = (a: string | undefined, b: string | undefined, key: string): ReactNode => (
     <Sheet key={key} wide>
-      <Photo src={pic(i)} box={[0, 0, 1240, 1754]} clear />
+      <Photo src={a} box={[0, 0, 1240, 867]} />
+      <Photo src={b} box={[0, 887, 1240, 867]} />
     </Sheet>
   );
-  /** Photo over a paragraph — the photo alone when the description has run out. */
+  const unused = l.photos.filter((_, i) => !slots[3].includes(i));
+  /** Photo over a paragraph — two photos when the description has run out. */
   const withText = (i: number, key: string, h: number, paras: string[], no: number): ReactNode =>
     paras.length ? (
       <Sheet key={key} wide>
@@ -360,7 +365,7 @@ function tier3({ l, slots }: Item, start: number): [string, ReactNode][] {
         <Folio l={l} no={no} />
       </Sheet>
     ) : (
-      full(i, key)
+      pair(pic(i), unused.shift() ?? pic(0), key)
     );
   return [
     [
@@ -388,27 +393,27 @@ function tier3({ l, slots }: Item, start: number): [string, ReactNode][] {
         <Folio l={l} no={start + 1} />
       </Sheet>,
     ],
-    ["Photo", full(1, "3")],
-    ["Description", withText(2, "4", 1130, clipParas(second ? [second] : [], 620), start + 3)],
-    ["Photo", full(3, "5")],
+    ["Two photos", pair(pic(1), pic(2), "3")],
+    ["Description", withText(3, "4", 1130, clipParas(second ? [second] : [], 620), start + 3)],
+    ["Two photos", pair(pic(4), pic(5), "5")],
     [
       "Two photos",
       <Sheet key="6" wide>
-        <Photo src={pic(4)} box={[150, 150, 940, 639]} round />
-        <Photo src={pic(5)} box={[150, 814, 940, 639]} round />
+        <Photo src={pic(6)} box={[150, 150, 940, 639]} round />
+        <Photo src={pic(7)} box={[150, 814, 940, 639]} round />
         <Folio l={l} no={start + 5} />
       </Sheet>,
     ],
-    ["Photo", full(6, "7")],
-    ["Description", withText(7, "8", 1060, third, start + 7)],
+    ...(lastPair ? [["Two photos", pair(pic(10), pic(11), "7")] as [string, ReactNode]] : []),
+    ["Description", withText(8, "8", 1060, third, start + (lastPair ? 7 : 6))],
     [
       "Details",
       <Sheet key="9" tone="warm" wide>
-        <Photo src={pic(8)} box={[150, 150, 940, 639]} round />
+        <Photo src={pic(9)} box={[150, 150, 940, 639]} round />
         <Kicker top={871}>Property details</Kicker>
         <Details className="t3detailsL" rows={rows.slice(0, half)} />
         <Details className="t3detailsR" rows={rows.slice(half)} />
-        <Folio l={l} no={start + 8} />
+        <Folio l={l} no={start + (lastPair ? 8 : 7)} />
       </Sheet>,
     ],
   ];
