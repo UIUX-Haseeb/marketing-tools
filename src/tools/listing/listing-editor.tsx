@@ -17,8 +17,9 @@ import { EMPLOYEES } from "@/lib/demo/employees";
 import { ensurePostFont, isPostFontReady } from "@/tools/_shared/font";
 import { IDENTITY_TRANSFORM, type Drawable, type PhotoTransform } from "@/tools/_shared/render";
 import { usePermitQr } from "@/tools/_shared/permit-qr";
-import { canvasSize, coverRect, headshotBoxFor, HEADLINES, LISTING_DESIGNS, LISTING_FORMATS, LISTING_LIMITS, photoBoxFor, renderListing, requiresFullSpecs, type ListingDesign, type ListingFormat, type ListingVariant } from "./listing";
+import { canvasSize, coverRect, headshotBoxFor, HEADLINES, LISTING_DESIGNS, LISTING_FORMATS, LISTING_LIMITS, photoBoxFor, renderListing, requiresFullSpecs, wholeZoom, type ListingDesign, type ListingFormat, type ListingVariant } from "./listing";
 import { downloadBlob, encodeCanvas, formatBytes, type ExportResult } from "@/tools/_shared/export";
+import { focalTransform } from "./focal";
 import { locationOf, picturesOf, PRIMARY_PROJECTS, unitsOf } from "./primary";
 import { ProjectPicker } from "./project-picker";
 import { ListingSearch, PhotoOptions, PhotoStrip, useListingPhoto } from "./listing-photo";
@@ -75,12 +76,12 @@ function FormatPicker({ value, onChange }: { value: ListingFormat; onChange: (v:
 }
 
 /** One-line size control shown right under an upload. */
-function SizeRow({ id, transform, onZoom, onReset }: { id: string; transform: PhotoTransform; onZoom: (z: number) => void; onReset: () => void }) {
+function SizeRow({ id, transform, min = 1, onZoom, onReset }: { id: string; transform: PhotoTransform; min?: number; onZoom: (z: number) => void; onReset: () => void }) {
   return (
     <div className="flex items-center gap-2 text-xs text-muted-foreground">
       <label htmlFor={id} className="w-8 shrink-0">Size</label>
       <Minus className="size-3" />
-      <input id={id} type="range" min={1} max={3} step={0.01} value={transform.zoom} onChange={(e) => onZoom(Number(e.target.value))} className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-muted accent-navy" />
+      <input id={id} type="range" min={min} max={3} step="any" value={transform.zoom} onChange={(e) => onZoom(Number(e.target.value))} className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-muted accent-navy" />
       <Plus className="size-3" />
       <button type="button" onClick={onReset} className="ml-1 underline-offset-4 hover:text-foreground hover:underline">Reset</button>
     </div>
@@ -103,7 +104,8 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
   const [design, setDesign] = useState<ListingDesign>("plain");
   const [format, setFormat] = useState<ListingFormat>("post");
   const [typedPhoto, setPhoto] = useState<Drawable | null>(null);
-  const [photoT, setPhotoT] = useState<PhotoTransform>(IDENTITY_TRANSFORM);
+  /** The photo as the user moved it; null while it sits where its subject was found. */
+  const [movedT, setMovedT] = useState<PhotoTransform | null>(null);
   const [bedrooms, setBedrooms] = useState("");
   const [bathrooms, setBathrooms] = useState("");
   const [sqft, setSqft] = useState("");
@@ -131,6 +133,11 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
   const [listing, setListing] = useState<Listing | null>(null);
   const listingPhoto = useListingPhoto();
   const photo = hasListings ? listingPhoto.photo : typedPhoto;
+  const photoBox = useMemo(() => photoBoxFor(design, format), [design, format]);
+  const autoT = useMemo(() => (photo ? focalTransform(photo, photoBox) : IDENTITY_TRANSFORM), [photo, photoBox]);
+  const photoT = movedT ?? autoT;
+  const minZoom = photo ? wholeZoom(photo, photoBox) : 1;
+  const movePhoto = (next: (t: PhotoTransform) => PhotoTransform) => photo && setMovedT((t) => coverRect(photo, photoBox, next(t ?? autoT), minZoom).clamped);
   function pickListing(l: Listing) {
     const f = fieldsOf(l);
     setListing(l);
@@ -145,7 +152,7 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
   }
   function pickListingPhoto(l: Listing, index: number) {
     listingPhoto.pick(l, index);
-    setPhotoT(IDENTITY_TRANSFORM);
+    setMovedT(null);
   }
   /** Back to an empty form; the agent and an own photo stay. */
   function clearListing() {
@@ -156,7 +163,7 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
   const photoReq = useRef(0);
   function pickPicture(url: string) {
     setPictureUrl(url);
-    setPhotoT(IDENTITY_TRANSFORM);
+    setMovedT(null);
     const req = ++photoReq.current;
     toDrawable(url).then((img) => req === photoReq.current && setPhoto(img)).catch((e) => setError((e as Error).message));
   }
@@ -180,14 +187,14 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
     try {
       if (hasListings) {
         await listingPhoto.own(f);
-        setPhotoT(IDENTITY_TRANSFORM);
+        setMovedT(null);
         return setError(null);
       }
       const d = await toDrawable(f);
       if (req !== photoReq.current) return;
       setPictureUrl(null);
       setPhoto(d);
-      setPhotoT(IDENTITY_TRANSFORM);
+      setMovedT(null);
       setError(null);
     } catch (e) {
       setError((e as Error).message);
@@ -201,7 +208,7 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
       photoReq.current++;
       setPictureUrl(null);
       setPhoto(null);
-      setPhotoT(IDENTITY_TRANSFORM);
+      setMovedT(null);
       setBedrooms("");
       setPropertyType("");
       setLocation("");
@@ -241,7 +248,6 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
   );
 
   const size = canvasSize(format);
-  const photoBox = photoBoxFor(design, format);
 
   // Live preview
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -275,7 +281,7 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
     return headshot && Math.hypot(x - headshotBox.cx, y - headshotBox.cy) <= headshotBox.w / 2 ? "headshot" : "photo";
   }
   function moveBy(target: "photo" | "headshot", dx: number, dy: number) {
-    if (target === "photo" && photo) setPhotoT((t) => coverRect(photo, photoBox, { ...t, offsetX: t.offsetX + dx, offsetY: t.offsetY + dy }).clamped);
+    if (target === "photo") movePhoto((t) => ({ ...t, offsetX: t.offsetX + dx, offsetY: t.offsetY + dy }));
     if (target === "headshot" && headshot) setHeadshotT((t) => coverRect(headshot, headshotBox, { ...t, offsetX: t.offsetX + dx, offsetY: t.offsetY + dy }).clamped);
   }
 
@@ -335,8 +341,8 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,26rem)_1fr]">
       <div className="space-y-6">
-        <DesignPicker value={design} onChange={(d) => { setDesign(d); setPhotoT(IDENTITY_TRANSFORM); setHeadshotT(IDENTITY_TRANSFORM); }} />
-        <FormatPicker value={format} onChange={(f) => { setFormat(f); setPhotoT(IDENTITY_TRANSFORM); setHeadshotT(IDENTITY_TRANSFORM); }} />
+        <DesignPicker value={design} onChange={(d) => { setDesign(d); setMovedT(null); setHeadshotT(IDENTITY_TRANSFORM); }} />
+        <FormatPicker value={format} onChange={(f) => { setFormat(f); setMovedT(null); setHeadshotT(IDENTITY_TRANSFORM); }} />
 
         {hasSourcePicker && (
           <div className="space-y-2">
@@ -397,7 +403,8 @@ export function ListingEditor({ variant, tool }: { variant: ListingVariant; tool
         <div className="space-y-2">
           <Label>Property photo</Label>
           <PhotoDropzone compact={!!photo} label={photo ? "Replace photo" : undefined} onFile={uploadPhoto} />
-          {photo && <SizeRow id="photo-size" transform={photoT} onZoom={(z) => setPhotoT((t) => coverRect(photo, photoBox, { ...t, zoom: z }).clamped)} onReset={() => setPhotoT(IDENTITY_TRANSFORM)} />}
+          {photo && <SizeRow id="photo-size" transform={photoT} min={minZoom} onZoom={(z) => movePhoto((t) => ({ ...t, zoom: z }))} onReset={() => setMovedT(null)} />}
+          <p className="text-xs text-muted-foreground">Placed on the main part of the photo automatically. Drag it to move, or make it smaller to show the whole photo.</p>
         </div>
         {hasListings && <PhotoOptions photo={listingPhoto} />}
 

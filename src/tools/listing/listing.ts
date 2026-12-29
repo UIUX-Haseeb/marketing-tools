@@ -4,9 +4,9 @@
  * (4:5 post 1080×1350, 9:16 story 1080×1920). Every variant draws the same fields on the same
  * layouts; the tool page picks the variant, the user picks the design and format.
  *
- * Geometry is read off the approved "Just Listed Downtown Dubai" PDFs (December 2026), which
- * are vector: text is placed by its BASELINE, sizes and letter-spacing are the designers' own.
- * Change it deliberately. The property photo is drawn in code, so the glass really blurs
+ * The layouts come from the approved "Just Listed Downtown Dubai" PDFs (December 2026), made
+ * smaller on request (29 December 2026) so more of the photo shows. Text is placed by its
+ * BASELINE. Change it deliberately. The property photo is drawn in code, so the glass really blurs
  * whatever photo sits behind it.
  *
  *   plain        full photo, everything bottom left on a navy fade
@@ -117,6 +117,7 @@ type Geometry = {
   ink: Ink;
   /** Paper page behind everything (paper-frame) or none. */
   page?: string;
+  /** Where the photo is fitted. A blurred copy of it carries on behind the rest of the page. */
   photo: Box;
   /** Navy fades over the photo, canvas y → opacity. */
   scrims: Stop[][];
@@ -134,115 +135,114 @@ type Geometry = {
   qr: { x: number; y: number; size: number; r: number; border?: string };
 };
 
-const FULL = { post: { x: 0, y: 0, w: 1080, h: 1350, r: 0 }, story: { x: 0, y: 0, w: 1080, h: 1920, r: 0 } } as const;
-const QR_SIZE = 195;
-const QR_PAD = 12;
+/** The permit code is 57 squares wide: 171px inside the padding draws each at exactly 3px, so it stays
+ *  sharp and scans. A smaller one (152) often didn't. Keep its x and y whole numbers. */
+const QR_SIZE = 187;
+const QR_PAD = 8;
 
-/** Behind a wordmark at the top of a photo, so a white sky never washes it out. */
-const topScrim = (end: number): Stop[] => [[0, 0.8], [end * 0.24, 0.8], [end, 0]];
-/** plain / price-first: the long fade to solid navy under the text (measured; `d` shifts it for the story). */
-const footScrim = (d: number, end: number): Stop[] => [[440 + d, 0], [603 + d, 0.28], [663 + d, 0.39], [753 + d, 0.63], [813 + d, 0.8], [903 + d, 0.91], [1053 + d, 0.97], [1200 + d, 0.99], [end, 1]];
-const betweenScrim = (d: number, end: number): Stop[] => [[560 + d, 0], [623 + d, 0.18], [703 + d, 0.5], [783 + d, 0.75], [863 + d, 0.83], [983 + d, 0.88], [end, 0.88]];
+/** Behind a wordmark at the top of a photo, so a white sky never washes it out: even down to `hold`, gone by `end`. */
+const topScrim = (hold: number, end: number): Stop[] => [[0, 0.62], [hold, 0.56], [end, 0]];
+/** plain / between / price-first: a short fade that starts just above the text at `from`. */
+const footScrim = (from: number, end: number): Stop[] => [[from, 0], [from + 90, 0.3], [from + 170, 0.58], [from + 270, 0.76], [from + 400, 0.86], [end, 0.92]];
 /** Around the glass cards: they carry their own tint, this only settles the photo's foot. */
-const glassScrim = (from: number, end: number): Stop[] => [[from - 260, 0], [end, 0.35]];
+const glassScrim = (from: number, end: number): Stop[] => [[from - 120, 0], [end, 0.25]];
 
-/** The usual agent row: 168px portrait, 38px name. `x`/`y` are the portrait's top left. */
-const agentRow = (x: number, y: number, titleGap = 35): Agent => ({ shot: { x, y, d: 168 }, x: x + 198, name: { y: y + 81, size: 38 }, title: { y: y + 81 + titleGap } });
+/** The agent row, centred on the QR beside it: `qrY` is the QR's top. */
+const agentRow = (x: number, qrY: number): Agent => ({ shot: { x, y: qrY + 36, d: 116 }, x: x + 138, name: { y: qrY + 92, size: 32 }, title: { y: qrY + 122 } });
 
 function geometryFor(design: ListingDesign, format: ListingFormat): Geometry {
   const story = format === "story";
-  const photo = FULL[format];
-  const H = photo.h;
+  const H = canvasSize(format).height;
   /** Most layouts sit 540px lower on the story. */
   const d = story ? 540 : 0;
-  const markY = story ? 130 : 84;
-  const top = topScrim(story ? 620 : 440);
+  /** The clear part of the page, down to `foot` (post): the photo is fitted there, not behind the text. */
+  const clear = (foot: number): Box => ({ x: 0, y: 0, w: 1080, h: foot + d, r: 0 });
+  const markY = story ? 130 : 72;
+  const top = topScrim(markY + 44, markY + 220);
   switch (design) {
     case "plain":
       return {
-        ink: ON_PHOTO, photo, scrims: [top, footScrim(d, H)],
+        ink: ON_PHOTO, photo: clear(960), scrims: [top, footScrim(740 + d, H)],
         wordmark: { x: 80, y: markY },
-        headline: { x: 73, y: 864 + d, size: 148, weight: 300, ls: -0.025 },
-        line: { x: 80, y: 945 + d, size: 36, weight: 400 },
-        price: { x: 80, y: 1054 + d, size: 66, weight: 400, ls: -0.015 },
-        specs: { x: 80, y: 1113 + d, size: 30, align: "left", gap: 22, up: 26, h: 33 },
-        agent: { shot: { x: 80, y: 1158 + d, d: 112 }, x: 216, name: { y: 1209 + d, size: 30 }, title: { y: 1242 + d } },
-        qr: { x: 805, y: 1075 + d, size: QR_SIZE, r: 14 },
+        headline: { x: 75, y: 1004 + d, size: 112, weight: 300, ls: -0.025 },
+        line: { x: 80, y: 1054 + d, size: 30, weight: 400 },
+        price: { x: 80, y: 1118 + d, size: 52, weight: 400, ls: -0.015 },
+        specs: { x: 80, y: 1161 + d, size: 26, align: "left", gap: 19, up: 22, h: 28 },
+        agent: { shot: { x: 80, y: 1192 + d, d: 88 }, x: 188, name: { y: 1232 + d, size: 27 }, title: { y: 1261 + d } },
+        qr: { x: 813, y: 1093 + d, size: QR_SIZE, r: 12 },
       };
     case "between":
       return {
-        ink: ON_PHOTO, photo, scrims: [topScrim(story ? 760 : 580), betweenScrim(d, H)],
-        panel: { x: 80, y: 1038 + d, w: 920, h: 232, r: 48, tint: 0.35, sheen: 0.1 },
+        ink: ON_PHOTO, photo: clear(960), scrims: [topScrim(markY + 150, markY + 360), footScrim(730 + d, H)],
+        panel: { x: 80, y: 1069 + d, w: 920, h: 211, r: 40, tint: 0.35, sheen: 0.1 },
         wordmark: { x: 435, y: markY },
-        headline: { x: 540, y: story ? 329 : 271, size: 132, weight: 300, ls: -0.025, align: "center" },
-        line: { x: 80, y: 829 + d, size: 34, weight: 400 },
-        price: { x: 80, y: 925 + d, size: 84, weight: 400, ls: -0.02 },
-        specs: { x: 80, y: 993 + d, size: 32, align: "left", gap: 24, up: 28, h: 35 },
-        agent: { shot: { x: 117, y: 1076 + d, d: 156 }, x: 303, name: { y: 1153 + d, size: 40 }, title: { y: 1188 + d } },
-        qr: { x: 786, y: 1057 + d, size: QR_SIZE, r: 26 },
+        headline: { x: 540, y: markY + 142, size: 100, weight: 300, ls: -0.025, align: "center" },
+        line: { x: 80, y: 929 + d, size: 29, weight: 400 },
+        price: { x: 80, y: 996 + d, size: 62, weight: 400, ls: -0.02 },
+        specs: { x: 80, y: 1042 + d, size: 26, align: "left", gap: 20, up: 22, h: 28 },
+        agent: agentRow(104, 1081 + d),
+        qr: { x: 801, y: 1081 + d, size: QR_SIZE, r: 24 },
       };
     case "glass":
       return {
-        ink: ON_PHOTO, photo, scrims: [top, glassScrim(698 + d, H)],
-        panel: { x: 60, y: 698 + d, w: 960, h: 592, r: 56, tint: 0.58, sheen: 0.165 },
+        ink: ON_PHOTO, photo: clear(940), scrims: [top, glassScrim(834 + d, H)],
+        panel: { x: 60, y: 834 + d, w: 960, h: 456, r: 48, tint: 0.52, sheen: 0.165 },
         wordmark: { x: 80, y: markY },
-        headline: { x: 101, y: 824 + d, size: 94, weight: 300, ls: -0.025 },
-        price: { x: 975, y: 824 + d, size: 60, weight: 400, ls: -0.018, align: "right" },
-        line: { x: 105, y: 883 + d, size: 32, weight: 400 },
-        tiles: { x: 105, y: 922 + d, w: 870, h: 111, gap: 16, r: 22 },
-        agent: agentRow(105, 1066 + d),
-        qr: { x: 780, y: 1052 + d, size: QR_SIZE, r: 14 },
+        headline: { x: 97, y: 925 + d, size: 74, weight: 300, ls: -0.025 },
+        price: { x: 980, y: 925 + d, size: 50, weight: 400, ls: -0.018, align: "right" },
+        line: { x: 100, y: 966 + d, size: 28, weight: 400 },
+        tiles: { x: 100, y: 988 + d, w: 880, h: 74, gap: 14, r: 18 },
+        agent: agentRow(100, 1077 + d),
+        qr: { x: 793, y: 1077 + d, size: QR_SIZE, r: 12 },
       };
     case "paper-frame": {
-      // The story's photo grows; each row below it moves by its own amount.
-      const [head, row, foot] = story ? [1486, 1552, 1617] : [988, 1052, 1103];
+      const down = story ? 520 : 0;
+      const photoY = story ? 184 : 130;
       return {
-        ink: ON_PAPER, page: PAPER, photo: { x: 60, y: story ? 184 : 144, w: 960, h: story ? 1150 : 714, r: 56 }, scrims: [],
-        wordmark: { x: 60, y: story ? 100 : 60 },
-        headline: { x: 55, y: head, size: story ? 124 : 112, weight: 300, ls: -0.025 },
-        price: { x: 1020, y: head, size: 64, weight: 400, ls: -0.018, align: "right" },
-        line: { x: 60, y: row, size: 32, weight: 400 },
-        specs: { x: 1020, y: row - 2, size: 28, align: "right", gap: 18, up: 24, h: 31 },
-        agent: agentRow(60, foot, 36),
-        qr: { x: 825, y: foot - 14, size: QR_SIZE, r: 14, border: "rgba(26,41,66,0.16)" },
+        ink: ON_PAPER, page: PAPER, photo: { x: 60, y: photoY, w: 960, h: 956 + down - photoY, r: 48 }, scrims: [],
+        wordmark: { x: 60, y: story ? 100 : 56 },
+        headline: { x: 56, y: 1046 + down, size: 90, weight: 300, ls: -0.025 },
+        price: { x: 1020, y: 1046 + down, size: 54, weight: 400, ls: -0.018, align: "right" },
+        line: { x: 60, y: 1093 + down, size: 28, weight: 400 },
+        specs: { x: 1020, y: 1092 + down, size: 26, align: "right", gap: 17, up: 22, h: 28 },
+        agent: agentRow(60, 1116 + down),
+        qr: { x: 833, y: 1116 + down, size: QR_SIZE, r: 12, border: "rgba(26,41,66,0.16)" },
       };
     }
     case "paper-sheet": {
-      const [head, row, foot] = story ? [1501, 1565, 1632] : [987, 1051, 1110];
+      const down = story ? 510 : 0;
       return {
-        ink: { ...ON_PAPER, dot: "#FFFFFF" }, photo, scrims: [top], sheet: { y: story ? 1340 : 830, r: 64 },
+        ink: { ...ON_PAPER, dot: "#FFFFFF" }, photo: { x: 0, y: 0, w: 1080, h: 946 + down + 56, r: 0 }, scrims: [top], sheet: { y: 946 + down, r: 56 },
         wordmark: { x: 435, y: markY },
-        headline: { x: 75, y: head, size: 120, weight: 300, ls: -0.025 },
-        price: { x: 1000, y: head, size: 66, weight: 400, ls: -0.018, align: "right" },
-        line: { x: 80, y: row, size: 31, weight: 400 },
-        specs: { x: 1000, y: row - 1, size: 28, align: "right", gap: 18, up: 24, h: 30 },
-        agent: agentRow(80, foot),
-        qr: { x: 805, y: foot - 14, size: QR_SIZE, r: 14 },
+        headline: { x: 76, y: 1050 + down, size: 92, weight: 300, ls: -0.025 },
+        price: { x: 1000, y: 1050 + down, size: 54, weight: 400, ls: -0.018, align: "right" },
+        line: { x: 80, y: 1097 + down, size: 28, weight: 400 },
+        specs: { x: 1000, y: 1096 + down, size: 26, align: "right", gap: 17, up: 22, h: 28 },
+        agent: agentRow(80, 1120 + down),
+        qr: { x: 813, y: 1120 + down, size: QR_SIZE, r: 12 },
       };
     }
-    case "price-first": {
-      const up = story ? 528 : 0;
+    case "price-first":
       return {
-        ink: ON_PHOTO, photo, scrims: [top, footScrim(d, H)], priceFirst: true,
+        ink: ON_PHOTO, photo: clear(960), scrims: [top, footScrim(740 + d, H)], priceFirst: true,
         wordmark: { x: 435, y: markY },
-        headline: { x: 540, y: 780 + up, size: 52, weight: 300, ls: -0.01, align: "center" },
-        price: { x: 540, y: 942 + up, size: 158, weight: 300, ls: -0.03, align: "center" },
-        specs: { x: 540, y: 1026 + up, size: 33, align: "center", gap: 24, up: 29, h: 36 },
-        agent: agentRow(80, 1099 + d),
-        qr: { x: 805, y: 1085 + d, size: QR_SIZE, r: 14 },
+        headline: { x: 540, y: 936 + d, size: 40, weight: 300, ls: -0.01, align: "center" },
+        price: { x: 540, y: 1043 + d, size: 116, weight: 300, ls: -0.03, align: "center" },
+        specs: { x: 540, y: 1093 + d, size: 28, align: "center", gap: 21, up: 24, h: 30 },
+        agent: agentRow(80, 1113 + d),
+        qr: { x: 813, y: 1113 + d, size: QR_SIZE, r: 12 },
       };
-    }
     case "slim-glass":
       return {
-        ink: ON_PHOTO, photo, scrims: [top, glassScrim(808 + d, H)],
-        panel: { x: 60, y: 808 + d, w: 960, h: 482, r: 56, tint: 0.58, sheen: 0.165 },
+        ink: ON_PHOTO, photo: clear(1010), scrims: [top, glassScrim(912 + d, H)],
+        panel: { x: 60, y: 912 + d, w: 960, h: 378, r: 48, tint: 0.52, sheen: 0.165 },
         wordmark: { x: 435, y: markY },
-        headline: { x: 102, y: 945 + d, size: 108, weight: 300, ls: -0.025 },
-        price: { x: 973, y: 945 + d, size: 62, weight: 400, ls: -0.018, align: "right" },
-        line: { x: 107, y: 1008 + d, size: 31, weight: 400 },
-        specs: { x: 973, y: 1007 + d, size: 28, align: "right", gap: 18, up: 24, h: 30 },
-        agent: agentRow(107, 1063 + d),
-        qr: { x: 778, y: 1049 + d, size: QR_SIZE, r: 14 },
+        headline: { x: 97, y: 1008 + d, size: 82, weight: 300, ls: -0.025 },
+        price: { x: 980, y: 1008 + d, size: 52, weight: 400, ls: -0.018, align: "right" },
+        line: { x: 100, y: 1051 + d, size: 28, weight: 400 },
+        specs: { x: 980, y: 1050 + d, size: 26, align: "right", gap: 17, up: 22, h: 28 },
+        agent: agentRow(100, 1074 + d),
+        qr: { x: 793, y: 1074 + d, size: QR_SIZE, r: 12 },
       };
   }
 }
@@ -255,20 +255,26 @@ function clamp(v: number, lo: number, hi: number) {
   return hi < lo ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v));
 }
 
-/** Cover-fit `img` into a w×h box centred at (cx, cy), then apply zoom/offset. Returns the draw rect. */
-export function coverRect(img: Drawable, box: FitBox, t: PhotoTransform) {
+/** The zoom at which the whole photo shows inside the box (1 is the box filled). */
+export function wholeZoom(img: Drawable, box: FitBox) {
   const { w: iw, h: ih } = drawableSize(img);
-  const s = Math.max(box.w / iw, box.h / ih) * clamp(t.zoom, 1, 3);
+  return Math.min(box.w / iw, box.h / ih) / Math.max(box.w / iw, box.h / ih);
+}
+
+/** Cover-fit `img` into a w×h box centred at (cx, cy), then apply zoom/offset. Returns the draw rect. */
+export function coverRect(img: Drawable, box: FitBox, t: PhotoTransform, minZoom = 1) {
+  const { w: iw, h: ih } = drawableSize(img);
+  const s = Math.max(box.w / iw, box.h / ih) * clamp(t.zoom, minZoom, 3);
   const w = iw * s;
   const h = ih * s;
   const maxX = (w - box.w) / 2;
   const maxY = (h - box.h) / 2;
   const ox = clamp(t.offsetX, -maxX, maxX);
   const oy = clamp(t.offsetY, -maxY, maxY);
-  return { x: box.cx + ox - w / 2, y: box.cy + oy - h / 2, w, h, clamped: { zoom: clamp(t.zoom, 1, 3), offsetX: ox, offsetY: oy } };
+  return { x: box.cx + ox - w / 2, y: box.cy + oy - h / 2, w, h, clamped: { zoom: clamp(t.zoom, minZoom, 3), offsetX: ox, offsetY: oy } };
 }
 
-/** Where the property photo is fitted: the whole canvas, or paper-frame's rounded window. */
+/** Where the property photo is fitted: the clear part of the page, or paper-frame's rounded window. */
 export function photoBoxFor(design: ListingDesign, format: ListingFormat): FitBox {
   const p = geometryFor(design, format).photo;
   return { cx: p.x + p.w / 2, cy: p.y + p.h / 2, w: p.w, h: p.h };
@@ -431,8 +437,8 @@ function drawTiles(ctx: CanvasRenderingContext2D, items: ReturnType<typeof specI
     ctx.strokeStyle = "rgba(255,255,255,0.3)";
     ctx.lineWidth = 1;
     ctx.stroke();
-    drawText(ctx, item.value, { x: x + w / 2, y: y + 53, size: 38, weight: 400, align: "center" }, ink.main, w - 24);
-    drawText(ctx, item.label, { x: x + w / 2, y: y + 87, size: 22, weight: 400, align: "center" }, ink.soft, w - 24);
+    drawText(ctx, item.value, { x: x + w / 2, y: y + 34, size: 28, weight: 400, align: "center" }, ink.main, w - 24);
+    drawText(ctx, item.label, { x: x + w / 2, y: y + 59, size: 18, weight: 400, align: "center" }, ink.soft, w - 24);
   });
 }
 
@@ -448,20 +454,59 @@ function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: num
   ctx.closePath();
 }
 
-function drawPhoto(ctx: CanvasRenderingContext2D, input: ListingInput, p: Box) {
+const BACKDROP_BLUR = 48;
+
+/** The photo's edges that stop short of `area` melt into the backdrop over this many px. */
+const MELT = 130;
+
+/**
+ * The photo in its window, over a blurred copy of itself that fills `area` (the page, or
+ * paper-frame's window), so nothing is empty where the photo ends.
+ */
+function drawPhoto(ctx: CanvasRenderingContext2D, input: ListingInput, p: Box, area: Box, scale: number, meltFoot: boolean) {
   ctx.save();
-  roundedRect(ctx, p.x, p.y, p.w, p.h, p.r);
+  roundedRect(ctx, area.x, area.y, area.w, area.h, area.r);
   ctx.clip();
   if (input.photo) {
-    const r = coverRect(input.photo, { cx: p.x + p.w / 2, cy: p.y + p.h / 2, w: p.w, h: p.h }, input.photoTransform);
-    ctx.drawImage(input.photo, r.x, r.y, r.w, r.h);
+    const box = { cx: p.x + p.w / 2, cy: p.y + p.h / 2, w: p.w, h: p.h };
+    const r = coverRect(input.photo, box, input.photoTransform, wholeZoom(input.photo, box));
+    const back = coverRect(input.photo, { cx: area.x + area.w / 2, cy: area.y + area.h / 2, w: area.w, h: area.h }, { zoom: 1, offsetX: 0, offsetY: 0 });
+    ctx.drawImage(input.photo, back.x, back.y, back.w, back.h);
+    blurBehind(ctx, area, BACKDROP_BLUR, scale);
+    ctx.fillStyle = `rgba(${NAVY_RGB},0.3)`;
+    ctx.fillRect(area.x, area.y, area.w, area.h);
+
+    const layer = document.createElement("canvas");
+    layer.width = Math.round(p.w * scale);
+    layer.height = Math.round(p.h * scale);
+    const g = layer.getContext("2d");
+    if (g) {
+      g.scale(scale, scale);
+      g.imageSmoothingQuality = "high";
+      g.drawImage(input.photo, r.x - p.x, r.y - p.y, r.w, r.h);
+      g.globalCompositeOperation = "destination-out";
+      const melt = (x0: number, y0: number, x1: number, y1: number) => {
+        const m = g.createLinearGradient(x0, y0, x1, y1);
+        m.addColorStop(0, "rgba(0,0,0,1)");
+        m.addColorStop(0.5, "rgba(0,0,0,0.5)");
+        m.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = m;
+        g.fillRect(0, 0, p.w, p.h);
+      };
+      const [left, top, right, foot] = [r.x - p.x, r.y - p.y, r.x + r.w - p.x, Math.min(p.h, r.y + r.h - p.y)];
+      if (top > 1) melt(0, top, 0, top + MELT);
+      if (foot < p.h - 1 || meltFoot) melt(0, foot, 0, foot - MELT);
+      if (left > 1) melt(left, 0, left + MELT, 0);
+      if (right < p.w - 1) melt(right, 0, right - MELT, 0);
+      ctx.drawImage(layer, p.x, p.y, p.w, p.h);
+    }
   } else if (input.showPlaceholders) {
-    const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+    const g = ctx.createLinearGradient(0, area.y, 0, area.y + area.h);
     g.addColorStop(0, "#2F4960");
     g.addColorStop(1, NAVY);
     ctx.fillStyle = g;
-    ctx.fillRect(p.x, p.y, p.w, p.h);
-    drawText(ctx, "Property photo", { x: p.x + p.w / 2, y: p.y + p.h * 0.4, size: 28, weight: 300, align: "center" }, "rgba(255,255,255,0.35)", p.w);
+    ctx.fillRect(area.x, area.y, area.w, area.h);
+    drawText(ctx, "Property photo", { x: p.x + p.w / 2, y: p.y + p.h * 0.55, size: 28, weight: 300, align: "center" }, "rgba(255,255,255,0.35)", p.w);
   }
   ctx.restore();
 }
@@ -562,7 +607,7 @@ export function renderListing(ctx: CanvasRenderingContext2D, input: ListingInput
     ctx.fillStyle = G.page;
     ctx.fillRect(0, 0, width, height);
   }
-  drawPhoto(ctx, input, G.photo);
+  drawPhoto(ctx, input, G.photo, G.page ? G.photo : { x: 0, y: 0, w: width, h: height, r: 0 }, scale, !G.page && !G.sheet);
   for (const s of G.scrims) drawScrim(ctx, s, width);
   if (G.sheet) {
     // Runs past the canvas foot, so only its top corners are round.
@@ -606,7 +651,7 @@ export function renderListing(ctx: CanvasRenderingContext2D, input: ListingInput
   drawHeadshot(ctx, input, G.agent.shot, ink);
   const agentMax = G.qr.x - G.agent.x - 30;
   drawText(ctx, input.agentName.trim(), { x: G.agent.x, y: G.agent.name.y, size: G.agent.name.size, weight: 400 }, ink.main, agentMax);
-  drawText(ctx, input.agentTitle.trim().toUpperCase(), { x: G.agent.x, y: G.agent.title.y, size: 20, weight: 500, ls: 0.12 }, ink.title, agentMax);
+  drawText(ctx, input.agentTitle.trim().toUpperCase(), { x: G.agent.x, y: G.agent.title.y, size: 18, weight: 500, ls: 0.12 }, ink.title, agentMax);
   drawQr(ctx, input, G.qr);
 
   ctx.restore();
