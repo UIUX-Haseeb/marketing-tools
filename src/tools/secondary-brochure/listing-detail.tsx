@@ -120,7 +120,7 @@ export function ListingDetail({ l, agentIndex, onBrochure }: { l: Listing; agent
           <Panel title="Brochure">
             <button type="button" onClick={onBrochure} className="block w-full p-3 text-left">
               <Scaled className="rounded-md">{cover.node}</Scaled>
-              <span className="mt-2 block text-xs text-muted-foreground">A4 PDF made from this listing. Select several listings on the list to put them in one brochure.</span>
+              <span className="mt-2 block text-xs text-muted-foreground">A4 PDF made from this listing. Select several listings on the list for a brochure with one page each.</span>
             </button>
           </Panel>
           <Panel title="Details">

@@ -1,9 +1,9 @@
 # secondary-brochure — Secondary Brochure
 
-A PDF brochure for one or several company listings, made from the listings' own fields and laid out like the portal's **Listing Brochure** page (portal.prov.ae › Marketing › Tools › Listing Brochure). Two layouts: **Multi-page**, whose template follows the property's price, and **One page**, a single A4 per property.
+A PDF brochure for one or several company listings, made from the listings' own fields and laid out like the portal's **Listing Brochure** page (portal.prov.ae › Marketing › Tools › Listing Brochure). Two layouts: **Multi-page**, for **one property**, whose template follows its price, and **One page**, a single A4 per property for one or several.
 
-- **Listing Brochure** (the page you land on) — settings on the left, live pages on the right, as on the portal: design; *Add a listing* (search by reference or title, up to 30), the properties with their order, pictures and permit QR; the agent — *Me / Listing's agent / Colleague*, name editable to shorten it, job title fixed, headshot size; **Download PDF** (pages drawn at 2×). The agent comes from the demo employee list ("Me" is the first one; mobile, email and BRN are placeholders until the CRM provides them). Downloads are logged with `logGeneratedPost` — `tool` `secondary-brochure`, `templateId` `secondary-brochure-tier-1|2|3`, `-multi-page`, `-dark` or `-light`.
-- **Company Listings** — laid out like the portal's: stat cards that filter, search, List / Cards, and the **Listing details** pop-out. Tick listings and press **Brochure (n)**, or use the pop-out's *Brochure* button: they open in Listing Brochure.
+- **Listing Brochure** (the page you land on) — settings on the left, live pages on the right, as on the portal: design; *Add a listing* (search by reference or title, up to 30 in One page; in Multi-page a new pick replaces the listing, and the Multi-page button is off while several are in), the properties with their order, pictures and permit QR; the agent — *Me / Listing's agent / Colleague*, name editable to shorten it, job title fixed, headshot size; **Download PDF** (pages drawn at 2×). The agent comes from the demo employee list ("Me" is the first one; mobile, email and BRN are placeholders until the CRM provides them). Downloads are logged with `logGeneratedPost` — `tool` `secondary-brochure`, `templateId` `secondary-brochure-tier-1|2|3`, `-dark` or `-light`.
+- **Company Listings** — laid out like the portal's: stat cards that filter, search, List / Cards, and the **Listing details** pop-out. Tick listings and press **Brochure (n)**, or use the pop-out's *Brochure* button: they open in Listing Brochure — several always as One page.
 
 ## Multi-page: the price picks the template
 
@@ -17,7 +17,7 @@ A PDF brochure for one or several company listings, made from the listings' own 
 
 The brief gave Tier 1 as *below 6M* and Tier 2 as *above 8M*; **6–8M stays in Tier 1**. **Rentals are Tier 1**: a year's rent doesn't say what the property is worth.
 
-**Several properties** make one PDF: each one's own pages (tiers can mix), then a single closing page. A lone property's permit QR sits next to the agent; with several, each QR is on the closing page with its reference under it.
+**Several properties** — not offered in the tool, but `buildBrochure` still supports it (`/sheet/secondary?layout=multi&together=1`): each one's own pages (tiers can mix), then a single closing page. A lone property's permit QR sits next to the agent; with several, each QR is on the closing page with its reference under it.
 
 **The words** (`story` in `tiers.tsx`) come from the listing's description, split by `real/index.ts` into intro paragraphs, features, highlights and a location part, and shared out so nothing prints twice. Text is cut only at the end of a sentence (`clipParas`). When something is missing:
 

@@ -31,7 +31,7 @@ const MAX = 30;
 const card = "rounded-xl bg-white shadow-[0_2px_12px_rgba(20,28,48,0.08)]";
 const soft = "text-[rgba(20,28,48,0.65)]";
 
-function Pills<T extends string | number>({ options, value, onChange, label }: { options: { id: T; name: string }[]; value: T; onChange: (v: T) => void; label: string }) {
+function Pills<T extends string | number>({ options, value, onChange, label }: { options: { id: T; name: string; disabled?: boolean }[]; value: T; onChange: (v: T) => void; label: string }) {
   return (
     <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
       {options.map((o) => (
@@ -39,8 +39,9 @@ function Pills<T extends string | number>({ options, value, onChange, label }: {
           key={o.id}
           type="button"
           aria-pressed={value === o.id}
+          disabled={o.disabled}
           onClick={() => onChange(o.id)}
-          className={cn("h-7 rounded-full border px-3 text-[13px] whitespace-nowrap", value === o.id ? "border-[#2f4960] bg-[#ebecee] font-medium" : "border-[rgba(20,28,48,0.35)] hover:bg-[#f7f5f1]")}
+          className={cn("h-7 rounded-full border px-3 text-[13px] whitespace-nowrap disabled:pointer-events-none disabled:opacity-40", value === o.id ? "border-[#2f4960] bg-[#ebecee] font-medium" : "border-[rgba(20,28,48,0.35)] hover:bg-[#f7f5f1]")}
         >
           {o.name}
         </button>
@@ -62,7 +63,7 @@ function Section({ title, help, children }: { title: string; help?: ReactNode; c
 }
 
 /** "Add a listing": type a reference or title, pick from the list. */
-function ListingSearch({ taken, full, onPick }: { taken: Set<string>; full: boolean; onPick: (l: Listing) => void }) {
+function ListingSearch({ label, taken, full, onPick }: { label: string; taken: Set<string>; full: boolean; onPick: (l: Listing) => void }) {
   const id = useId();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
@@ -79,7 +80,7 @@ function ListingSearch({ taken, full, onPick }: { taken: Set<string>; full: bool
   };
   return (
     <div className="space-y-1.5" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
-      <Label htmlFor={id}>Add a listing</Label>
+      <Label htmlFor={id}>{label}</Label>
       <div className="relative">
         <Input
           id={id}
@@ -164,7 +165,8 @@ function PropertyRow({ item, layout, index, count, open, onToggle, onChange, onM
           <img src={l.photos[slots[0]]} alt="" className="size-9 shrink-0 rounded-lg object-cover" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px]">
-              {index + 1}. {headline(l)}
+              {layout === "one" && `${index + 1}. `}
+              {headline(l)}
             </span>
             <span className={cn("block truncate text-xs", soft)}>
               {l.ref} · {l.community}
@@ -237,8 +239,7 @@ type Whose = "me" | "listing" | "colleague";
 /** No sign-in here: "Me" is the first demo employee. */
 const ME = EMPLOYEES[0];
 
-export function BrochureStudio({ items, setItems }: { items: Item[]; setItems: (x: Item[]) => void }) {
-  const [layout, setLayout] = useState<Layout>("multi");
+export function BrochureStudio({ items, setItems, layout, setLayout }: { items: Item[]; setItems: (x: Item[]) => void; layout: Layout; setLayout: (x: Layout) => void }) {
   const [design, setDesign] = useState<Design>("a");
   const [whose, setWhose] = useState<Whose>("me");
   const [colleague, setColleague] = useState(EMPLOYEES[1].id);
@@ -264,8 +265,9 @@ export function BrochureStudio({ items, setItems }: { items: Item[]; setItems: (
     setItems(next);
   };
   const add = (l: Listing) => {
-    if (!items.length) setOpenId(l.id);
-    setItems([...items, newItem(l)]);
+    const multi = layout === "multi"; // one property only: a new pick takes the place of the last
+    if (multi || !items.length) setOpenId(l.id);
+    setItems(multi ? [newItem(l)] : [...items, newItem(l)]);
   };
 
   async function download() {
@@ -283,7 +285,7 @@ export function BrochureStudio({ items, setItems }: { items: Item[]; setItems: (
         (i, n) => setBusy(`Drawing page ${i} of ${n}…`),
       );
       const blob = pdfOf(images, PAGE.ptW, PAGE.ptH);
-      const kind = layout === "multi" ? (items.length === 1 ? `tier-${tierOf(items[0].l)}` : "multi-page") : design === "a" ? "dark" : "light";
+      const kind = layout === "multi" ? `tier-${tierOf(items[0].l)}` : design === "a" ? "dark" : "light";
       const file = items.length === 1 ? `${items[0].l.ref} ${headline(items[0].l)}` : `${items.length} properties ${items.map((x) => x.l.ref).join(" ")}`;
       downloadBlob(blob, `${slug(file)}-brochure${layout === "one" ? `-${kind}` : ""}.pdf`);
       logGeneratedPost({ tool: "secondary-brochure", templateId: `secondary-brochure-${kind}`, subject: items.map((x) => x.l.ref).join(", "), source: "demo", employeeId: agent.employeeId, format: "pdf", bytes: blob.size });
@@ -302,7 +304,7 @@ export function BrochureStudio({ items, setItems }: { items: Item[]; setItems: (
         <h2 className="flex items-center gap-2 text-2xl font-bold tracking-[-0.02em] text-[#2f4960]">
           <Heart className="size-5 text-[rgba(20,28,48,0.5)]" /> Listing Brochure
         </h2>
-        <p className={cn("text-xs", soft)}>A PDF brochure for one or several listings — made from the listing, with the agent’s details at the end.</p>
+        <p className={cn("text-xs", soft)}>A PDF brochure made from the listing, with the agent’s details at the end.</p>
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
@@ -311,16 +313,18 @@ export function BrochureStudio({ items, setItems }: { items: Item[]; setItems: (
             title="Design"
             help={
               layout === "multi"
-                ? "The right template is chosen for each property automatically."
-                : "One A4 page per property, with the agent on every page."
+                ? "For one property. The right template is chosen automatically."
+                : items.length > 1
+                  ? "One A4 page per property, with the agent on every page. Multi-page is for one property: remove the others to use it."
+                  : "One A4 page per property, with the agent on every page."
             }
           >
-            <Pills label="Layout" options={LAYOUTS} value={layout} onChange={setLayout} />
+            <Pills label="Layout" options={LAYOUTS.map((o) => ({ ...o, disabled: o.id === "multi" && items.length > 1 }))} value={layout} onChange={setLayout} />
             {layout === "one" && <Pills label="Colour" options={DESIGNS} value={design} onChange={setDesign} />}
           </Section>
 
-          <Section title={`Properties · ${items.length}`} help={layout === "multi" ? `Each one’s pages, in this order, then one closing page. Up to ${MAX}.` : `One page each, in this order. Up to ${MAX}.`}>
-            <ListingSearch taken={taken} full={items.length >= MAX} onPick={add} />
+          <Section title={layout === "multi" ? "Property" : `Properties · ${items.length}`} help={layout === "multi" ? undefined : `One page each, in this order. Up to ${MAX}.`}>
+            <ListingSearch label={layout === "multi" && items.length ? "Change the listing" : "Add a listing"} taken={taken} full={layout === "one" && items.length >= MAX} onPick={add} />
             {items.length > 0 && (
               <div className="space-y-2">
                 {items.map((item, i) => (

@@ -8,7 +8,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { BrochureStudio } from "./brochure-studio";
 import { StagePage } from "./stage-page";
-import { newItem, type Item, type Listing } from "./types";
+import { newItem, type Item, type Layout, type Listing } from "./types";
 
 type View = "brochure" | "listings";
 const VIEWS: { id: View; name: string }[] = [
@@ -19,10 +19,13 @@ const VIEWS: { id: View; name: string }[] = [
 export default function SecondaryBrochureTool() {
   const [view, setView] = useState<View>("brochure");
   const [items, setItems] = useState<Item[]>([]);
+  const [layout, setLayout] = useState<Layout>("multi");
 
-  /** From Company Listings: these become the brochure, keeping the settings of any already in it. */
+  /** From Company Listings: these become the brochure, keeping the settings of any already in it.
+   *  Multi-page is for one property, so several open as One page. */
   const send = (listings: Listing[]) => {
     setItems(listings.map((l) => items.find((x) => x.l.id === l.id) ?? newItem(l)));
+    if (listings.length > 1) setLayout("one");
     setView("brochure");
   };
 
@@ -35,7 +38,7 @@ export default function SecondaryBrochureTool() {
           </button>
         ))}
       </div>
-      {view === "brochure" ? <BrochureStudio items={items} setItems={setItems} /> : <StagePage onBrochure={send} />}
+      {view === "brochure" ? <BrochureStudio items={items} setItems={setItems} layout={layout} setLayout={setLayout} /> : <StagePage onBrochure={send} />}
     </div>
   );
 }

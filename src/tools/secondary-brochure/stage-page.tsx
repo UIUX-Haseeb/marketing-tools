@@ -189,7 +189,7 @@ export function StagePage({ onBrochure }: { onBrochure: (listings: Listing[]) =>
               </button>
             ))}
           </div>
-          <button type="button" className={btnPrimary} disabled={!picked.size} onClick={() => onBrochure(pickedList)} title={picked.size ? "One brochure from the selected listings" : "Tick listings first"}>
+          <button type="button" className={btnPrimary} disabled={!picked.size} onClick={() => onBrochure(pickedList)} title={picked.size ? picked.size > 1 ? "One brochure, one page per listing" : "Brochure from this listing" : "Tick listings first"}>
             <FileText /> Brochure{picked.size > 0 && ` (${picked.size})`}
           </button>
         </div>
