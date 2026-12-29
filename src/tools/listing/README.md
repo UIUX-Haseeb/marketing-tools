@@ -19,14 +19,13 @@ Glass blur: `blur.ts` (done on the pixels, because Safari has no canvas `filter`
 | `price-first` | Centred; the price is the headline, "Just listed in {location}" above it, property type joins the spec row |
 | `slim-glass` | Shorter frosted card, details in one row |
 
-**Geometry** is read off the designers' vector PDFs ("Just Listed Downtown Dubai – all designs", December
-2026), so `geometryFor()` holds exact numbers: text is placed by its baseline, with the designers' sizes
-and letter-spacing. Most layouts sit 540px lower on the story; paper-frame, paper-sheet and price-first
-have their own story offsets. Change it deliberately.
+**Geometry** started from the designers' vector PDFs ("Just Listed Downtown Dubai – all designs", December
+2026) and was made smaller on 29 December 2026 (see "Photo placement and overlay size" below). `geometryFor()`
+holds exact numbers: text is placed by its baseline. Most layouts sit 540px lower on the story; paper-frame
+and paper-sheet have their own story offsets. Change it deliberately.
 
-**Fades.** The bottom fades (`footScrim`, `betweenScrim`) are measured from the PDFs. The sample photo in
-those files already had navy shading in it at the top and foot, so for clean uploads two fades are ours, set
-to give the same look: `topScrim` (keeps the white wordmark readable on a bright sky) and `glassScrim`.
+**Fades.** `topScrim` keeps the white wordmark readable on a bright sky, `footScrim` carries the text on
+plain, between and price-first, and `glassScrim` settles the foot of the photo around the glass cards.
 
 **Fields**
 
