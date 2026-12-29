@@ -6,7 +6,7 @@
 The work folder holds match.json ({"REF/01.jpg": {"orig": "file.jpg" or null}}), the portal's originals in
 orig/, and gets the clean pictures in out/. Needs numpy and Pillow. Nothing in the app runs this.
 A photo with a logo is I = 255*a + B*s, with a the white added and s what is left of the picture B;
-logos.npz holds the three logos' shapes, so B can be worked out, then the letter edges are refilled.
+logos.npz holds the four logos' shapes, so B can be worked out, then the letter edges are refilled.
 """
 import json,os,sys
 from concurrent.futures import ProcessPoolExecutor as PP
@@ -86,6 +86,7 @@ def recipe(r,z):
     if r in('PS-1812266','PR-1610265'):return [('portal',88,80,1.0),('thin',88,66,1.07)]
     if r=='PS-01122615':return [('portal',44,40,1.0),('bold',44,41,1.0)]
     if r=='PR-16102610' or(r=='PER-0510261' and W==1600):return [('bold',89,95,.995),('bold',79,93,.945)]
+    if r=='PER-2412261':return 'small'
     if r=='PER-0510261':return [('bold',51,47,.995)]
     if r=='PR-09102610' or r=='PR-0910262':return [('thin',83,94,1.0)]
     if r=='PS-28122625':return [('thin',88,66,1.07)]
@@ -143,6 +144,21 @@ def finish(J,x,As,W):
     # soften only where the surroundings are smooth
     M2=np.clip(blur(m,2.2)*1.15,0,1);Y=J.mean(2);d=np.abs(Y-blur(Y,2.5));t=blur(d*out,9)/(blur(out,9)+1e-3);M2=(M2*np.clip(1.25-t/6,.12,1))[...,None]
     return np.clip(J*(1-M2)+blur(J,1.9*max(.6,u))*M2,0,255)
+def small(x):
+    """the 800 x 600 stamp: learnt pixel for pixel on PER-2412261 (letters, opacity and shadow fixed)"""
+    A=np.load(HERE+'logos.npz')['small'].astype(np.float32);k,b,sg=.53,.76,8.25;sh=blur(np.clip(A,0,1),sg)
+    J=np.clip((x-255*(k*A)[...,None])/np.maximum(1-k*(A+b*sh*(1-A)),.08)[...,None],0,255)
+    G=np.hypot(*np.gradient(A))
+    def patch(J,ring,sig):
+        g=1-ring;out=None
+        for q in sig:
+            w=blur(g,q);v=blur(J*g[...,None],q)/np.maximum(w,1e-5)[...,None];c=np.clip((w-.05)/.2,0,1)[...,None];out=v if out is None else out*(1-c)+v*c
+        return J*(1-ring[...,None])+out*ring[...,None]
+    # brightness: only the letters' outline; colour is stored at half size in a JPEG, so a wider band
+    Y=J@np.array([.299,.587,.114],np.float32);C=J-Y[...,None]
+    Y=patch(Y[...,None],np.clip(blur((G>.07).astype(np.float32),.6)*1.5,0,1),(5,2,1.2))
+    C=patch(C,np.clip(blur((G>.05).astype(np.float32),1.6)*2.2,0,1),(8,4,2.5))
+    return np.clip(Y+C,0,255)
 def do(r):
     T=templates();rep=[];g={}
     for k in sorted(MATCH):
@@ -151,6 +167,10 @@ def do(r):
     for (z,ori),ks in g.items():
         W=z[0];ims=[Image.open(src(k)).convert('RGB') for k in ks];bx=window(ims[0]);X=np.stack([np.asarray(i.crop(bx)).astype(np.float32) for i in ims]);X0=X.copy();rc=recipe(r,z)
         if r=='PS-1610268' and not ori:rc=[('portal',88,80 if z[1]==1200 else 94,1.0)]+rc
+        if rc=='small':
+            for im,x,k in zip(ims,X,ks):
+                P=np.asarray(im).copy();P[bx[1]:bx[3],bx[0]:bx[2]]=small(x).round().astype(np.uint8);Image.fromarray(P).save(S+'out/'+k,quality=92,subsampling=0);rep.append((k,'x1',0.))
+            continue
         clean0=[False]*len(ks);As=[];info=[]
         for step,(n,x,y,zz) in enumerate(rc):
             t=T[n];p,b=refine_pos(hp(X,W),t,W,n,x,y,zz);A,s,a=maps_at(t,W,p,X.shape[1:3]);As.append(A);Kk=[]

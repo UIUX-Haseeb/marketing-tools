@@ -1,8 +1,8 @@
 /**
- * Nineteen company listings from the portal (portal.prov.ae › Listings › Company Listings), copied
+ * Twenty company listings from the portal (portal.prov.ae › Listings › Company Listings), copied
  * field for field — ten residential on 16 Oct 2026, three commercial (co-working space, business
  * centre; filtered by property type) on 19 Oct 2026, and two
- * for sale in each price bracket (tierOf) on 29 Dec 2026 — portal-listings.json — with up to 14 of their uploaded pictures
+ * for sale in each price bracket (tierOf) plus one with small, blurry photos (PER-2412261) on 29 Dec 2026 — portal-listings.json — with up to 14 of their uploaded pictures
  * (the watermarked copies, ≤1800 px) in public/tools/secondary-brochure/real/<reference>/. Picked
  * for spread: rent and sale, studio to five-bed villa, AED 70k to AED 36.5M, one with a floor plan.
  * Left out on purpose: the agent, owner, unit number and permit records — the brochure's agent

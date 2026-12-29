@@ -32,12 +32,12 @@ The brief gave Tier 1 as *below 6M* and Tier 2 as *above 8M*; **6–8M stays in 
 
 ## Watermarks (trial)
 
-*Photos* in the settings: **No logo** (the default) or **As on portal**. The clean pictures are made beforehand by `watermark/remove.py`, not in the browser, and only for the 19 demo listings:
+*Photos* in the settings: **No logo** (the default) or **As on portal**. The clean pictures are made beforehand by `watermark/remove.py`, not in the browser, and only for the 20 demo listings:
 
 1. It starts from the portal's original (`….jpg`), not the watermarked copy (`…-wm.jpg`).
 2. No logo in the original → used as is.
 3. A logo in it (the bold *Provident.*, the older thin *provident.*, or two at once) → the stamp's white and shadow are worked out backwards, the letter edges are refilled from around them and lightly softened. Dark pictures also get a soft fade at the bottom; bright ones don't.
-4. A trace still shows → the picture's number is in `trace` (`real/clean-photos.json`), it says *Trace* in the picker and a note asks for another picture. 51 of 226: nearly all where the original has two logos.
+4. A trace still shows → the picture's number is in `trace` (`real/clean-photos.json`), it says *Trace* in the picker and a note asks for another picture. 61 of 240: mostly where the original has two logos.
 
 **For the portal**: run it on the server when a photo is uploaded, keep the result next to the original, and give it to staff only. Still to do there: `recipe()` lists which logo each demo listing has (detection works — a logo scores 0.7–0.94, none under 0.22 — but isn't wired in), and traces were marked by eye. The simplest fix is upstream: upload photos without a logo, and let the portal add its own.
 
@@ -93,7 +93,7 @@ The pop-out and the list follow the same rule (no bed / bath boxes on commercial
 
 ## Data
 
-`real/portal-listings.json` — **19 company listings** copied from the portal: two for sale in each price bracket (29 Dec 2026 — Greenfield 2, FIA; Palm Beach Towers 2, Grand Polo Club; The Edit at D3, Amna), ten residential (16 Oct 2026 — rent and sale; studio to 5-bed; apartment, villa, townhouse; AED 70K to AED 25M; one with a floor plan, PS-1610268) and three commercial (19 Oct 2026, the portal filtered to commercial property types — two co-working spaces and a business centre, Draft / Rejected, one with no description). Their pictures (the watermarked copies, up to 14 each, ≤1800 px) are in `public/tools/secondary-brochure/real/<reference>/`. Left out on purpose: the assigned agent, owners, unit numbers and permit records.
+`real/portal-listings.json` — **20 company listings** copied from the portal: two for sale in each price bracket (29 Dec 2026 — Greenfield 2, FIA; Palm Beach Towers 2, Grand Polo Club; The Edit at D3, Amna), one with small, heavily compressed photos to test *Sharpened* (29 Dec 2026 — PER-2412261, Pacifica, Damac Hills 2: 800 × 600, 31 – 57 KB each), ten residential (16 Oct 2026 — rent and sale; studio to 5-bed; apartment, villa, townhouse; AED 70K to AED 25M; one with a floor plan, PS-1610268) and three commercial (19 Oct 2026, the portal filtered to commercial property types — two co-working spaces and a business centre, Draft / Rejected, one with no description). Their pictures (the watermarked copies, up to 14 each, ≤1800 px) are in `public/tools/secondary-brochure/real/<reference>/`. Left out on purpose: the assigned agent, owners, unit numbers and permit records.
 
 ## Files
 

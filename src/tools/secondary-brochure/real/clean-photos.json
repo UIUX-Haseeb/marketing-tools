@@ -41,6 +41,52 @@
    1600
   ]
  },
+ "PER-2412261": {
+  "photos": [
+   "clean/PER-2412261/01.jpg",
+   "clean/PER-2412261/02.jpg",
+   "clean/PER-2412261/03.jpg",
+   "clean/PER-2412261/04.jpg",
+   "clean/PER-2412261/05.jpg",
+   "clean/PER-2412261/06.jpg",
+   "clean/PER-2412261/07.jpg",
+   "clean/PER-2412261/08.jpg",
+   "clean/PER-2412261/09.jpg",
+   "clean/PER-2412261/10.jpg",
+   "clean/PER-2412261/11.jpg",
+   "clean/PER-2412261/12.jpg",
+   "clean/PER-2412261/13.jpg",
+   "clean/PER-2412261/14.jpg"
+  ],
+  "trace": [
+   2,
+   3,
+   4,
+   5,
+   7,
+   9,
+   10,
+   11,
+   12,
+   13
+  ],
+  "width": [
+   800,
+   800,
+   800,
+   800,
+   800,
+   800,
+   800,
+   800,
+   800,
+   800,
+   800,
+   800,
+   800,
+   800
+  ]
+ },
  "PR-09102610": {
   "photos": [
    "clean/PR-09102610/01.jpg",

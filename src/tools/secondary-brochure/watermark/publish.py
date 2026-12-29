@@ -16,7 +16,7 @@ def fade(P,top=.70,amt=.34):
     f=(t*amt)[:,None,None];return P*(1-f)+np.array([26,41,66])*.45*f
 rep={a:(b,c) for a,b,c in json.load(open(S+'rep.json'))};MATCH=json.load(open(S+'match.json'))
 # two bold logos, or two on an 800 px original: always a trace. The rest: seen on the before/after sheets.
-SEEN={'PR-0910262':[2,3,6,10,14],'PR-09102610':[2,7,12],'PS-1812266':[1,3,8],'PS-1610265':[5,13],'PS-15122620':[1,6],'PS-28122625':[11],'PR-1610265':[14]}
+SEEN={'PR-0910262':[2,3,6,10,14],'PR-09102610':[2,7,12],'PS-1812266':[1,3,8],'PS-1610265':[5,13],'PS-15122620':[1,6],'PS-28122625':[11],'PR-1610265':[14],'PER-2412261':[3,4,5,6,8,10,11,12,13,14]}
 def one(k):
     r,f=k.split('/');n=int(f[:2]);st=rep[k][0]
     if st=='clean' and not MATCH[k]['orig']:return k,'real/'+k,False,0   # the portal copy has no logo
