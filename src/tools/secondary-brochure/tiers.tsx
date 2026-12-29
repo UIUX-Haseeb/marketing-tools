@@ -20,7 +20,7 @@ import { bedsShort, buildingName, cityLine, clipParas, detailRows, featureLines,
 import type { BrochurePage } from "./pages";
 import { SERVICES } from "./services";
 import s from "./tiers.module.css";
-import { PAGE, itemTier, type Agent, type Item, type Listing, type Tier } from "./types";
+import { PAGE, tierOf, type Agent, type Item, type Listing, type Tier } from "./types";
 import { Wordmark } from "./wordmark";
 
 const c = (...names: string[]) => names.map((n) => s[n] ?? "").join(" ");
@@ -533,12 +533,12 @@ export function tierPages(items: Item[], agent: Agent): BrochurePage[] {
   const pages: BrochurePage[] = [];
   const size = { w: PAGE.w, h: PAGE.h };
   for (const item of items) {
-    const tier = itemTier(item);
+    const tier = tierOf(item.l);
     const start = pages.length + 1;
     const own = tier === 3 ? tier3(item, start) : tier === 2 ? tier2(item) : tier1(item);
     own.forEach(([name, node], i) => pages.push({ key: `${item.l.id}-${tier}-${i}`, name: `${item.l.ref} · ${name}`, node, ...size }));
   }
-  const alone = items.length === 1 && itemTier(items[0]) === 3;
+  const alone = items.length === 1 && tierOf(items[0].l) === 3;
   pages.push({ key: "closing", name: "Ask Us About", node: alone ? <ClosingPhoto item={items[0]} agent={agent} /> : <ClosingNavy items={items} agent={agent} />, ...size });
   return pages;
 }

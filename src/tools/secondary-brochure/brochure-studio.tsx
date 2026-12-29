@@ -25,7 +25,7 @@ import { headline, moneyShort } from "./format";
 import { buildBrochure } from "./pages";
 import { LISTINGS, agentIndex } from "./real";
 import { Scaled } from "./scaled";
-import { DESIGNS, LAYOUTS, PAGE, SLOT_NAMES, TIERS, defaultSlots, itemTier, newItem, tierOf, type Agent, type Design, type Item, type Layout, type Listing } from "./types";
+import { DESIGNS, LAYOUTS, PAGE, SLOT_NAMES, defaultSlots, newItem, tierOf, type Agent, type Design, type Item, type Layout, type Listing } from "./types";
 
 const MAX = 30;
 const card = "rounded-xl bg-white shadow-[0_2px_12px_rgba(20,28,48,0.08)]";
@@ -151,7 +151,7 @@ function PropertyRow({ item, layout, index, count, open, onToggle, onChange, onM
   onChange: (i: Item) => void; onMove: (d: -1 | 1) => void; onRemove: () => void;
 }) {
   const { l } = item;
-  const set = layout === "multi" ? itemTier(item) : "one";
+  const set = layout === "multi" ? tierOf(l) : "one";
   const slots = item.slots[set];
   const names = SLOT_NAMES[set];
   const [picked, setSlot] = useState(0);
@@ -167,7 +167,6 @@ function PropertyRow({ item, layout, index, count, open, onToggle, onChange, onM
               {index + 1}. {headline(l)}
             </span>
             <span className={cn("block truncate text-xs", soft)}>
-              {layout === "multi" && `Tier ${itemTier(item)} · `}
               {l.ref} · {l.community}
             </span>
           </span>
@@ -183,17 +182,6 @@ function PropertyRow({ item, layout, index, count, open, onToggle, onChange, onM
       </div>
       {open && (
         <div className="space-y-3 border-t border-[rgba(20,28,48,0.12)] px-3 py-3">
-          {layout === "multi" && (
-            <div className="space-y-1.5 border-b border-[rgba(20,28,48,0.12)] pb-3">
-              <p className="text-[13px]">Template</p>
-              <Pills
-                label="Template"
-                options={[{ id: 0, name: `Auto · Tier ${tierOf(l)}` }, ...TIERS.map((t) => ({ id: t.id as number, name: `Tier ${t.id}` }))]}
-                value={item.tier ?? 0}
-                onChange={(v) => onChange({ ...item, tier: v === 0 ? null : (v as 1 | 2 | 3) })}
-              />
-            </div>
-          )}
           <div className="flex flex-wrap gap-1">
             {names.map((name, i) => (
               <button key={name} type="button" onClick={() => setSlot(i)} aria-pressed={slot === i} className={cn("h-6 rounded-md border px-2 text-xs", slot === i ? "border-[#2f4960] bg-[#2f4960] text-white" : "border-[rgba(20,28,48,0.16)] hover:bg-[#f7f5f1]")}>
@@ -295,9 +283,9 @@ export function BrochureStudio({ items, setItems }: { items: Item[]; setItems: (
         (i, n) => setBusy(`Drawing page ${i} of ${n}…`),
       );
       const blob = pdfOf(images, PAGE.ptW, PAGE.ptH);
-      const kind = layout === "multi" ? (items.length === 1 ? `tier-${itemTier(items[0])}` : "multi-page") : design === "a" ? "dark" : "light";
+      const kind = layout === "multi" ? (items.length === 1 ? `tier-${tierOf(items[0].l)}` : "multi-page") : design === "a" ? "dark" : "light";
       const file = items.length === 1 ? `${items[0].l.ref} ${headline(items[0].l)}` : `${items.length} properties ${items.map((x) => x.l.ref).join(" ")}`;
-      downloadBlob(blob, `${slug(file)}-brochure-${kind}.pdf`);
+      downloadBlob(blob, `${slug(file)}-brochure${layout === "one" ? `-${kind}` : ""}.pdf`);
       logGeneratedPost({ tool: "secondary-brochure", templateId: `secondary-brochure-${kind}`, subject: items.map((x) => x.l.ref).join(", "), source: "demo", employeeId: agent.employeeId, format: "pdf", bytes: blob.size });
       setDone(`Saved · ${images.length} ${images.length === 1 ? "page" : "pages"} · ${formatBytes(blob.size)}`);
     } catch {
@@ -323,7 +311,7 @@ export function BrochureStudio({ items, setItems }: { items: Item[]; setItems: (
             title="Design"
             help={
               layout === "multi"
-                ? `The template follows the price: ${TIERS.map((t) => `Tier ${t.id} ${t.bracket}, ${t.pages} pages`).join("; ")}.`
+                ? "The right template is chosen for each property automatically."
                 : "One A4 page per property, with the agent on every page."
             }
           >

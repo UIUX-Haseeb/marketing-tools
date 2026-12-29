@@ -14,7 +14,7 @@ import { agentFrom } from "./agent";
 import { Scaled } from "./scaled";
 import { money, placeLine, priceTerm, specRows, sqft } from "./format";
 import { buildBrochure } from "./pages";
-import { newItem, tierOf, type Listing } from "./types";
+import { newItem, type Listing } from "./types";
 import { CopyButton, Panel, Pill, Rows } from "./ui";
 
 /** The portal's status colours: Approved green, Draft amber, Rejected red. */
@@ -120,7 +120,7 @@ export function ListingDetail({ l, agentIndex, onBrochure }: { l: Listing; agent
           <Panel title="Brochure">
             <button type="button" onClick={onBrochure} className="block w-full p-3 text-left">
               <Scaled className="rounded-md">{cover.node}</Scaled>
-              <span className="mt-2 block text-xs text-muted-foreground">A4 PDF made from this listing — the Tier {tierOf(l)} template, by its price. Select several listings on the list to put them in one brochure.</span>
+              <span className="mt-2 block text-xs text-muted-foreground">A4 PDF made from this listing. Select several listings on the list to put them in one brochure.</span>
             </button>
           </Panel>
           <Panel title="Details">

@@ -2,12 +2,12 @@
 
 A PDF brochure for one or several company listings, made from the listings' own fields and laid out like the portal's **Listing Brochure** page (portal.prov.ae › Marketing › Tools › Listing Brochure). Two layouts: **Multi-page**, whose template follows the property's price, and **One page**, a single A4 per property.
 
-- **Listing Brochure** (the page you land on) — settings on the left, live pages on the right, as on the portal: design; *Add a listing* (search by reference or title, up to 30), the properties with their order, template, pictures and permit QR; the agent — *Me / Listing's agent / Colleague*, name editable to shorten it, job title fixed, headshot size; **Download PDF** (pages drawn at 2×). The agent comes from the demo employee list ("Me" is the first one; mobile, email and BRN are placeholders until the CRM provides them). Downloads are logged with `logGeneratedPost` — `tool` `secondary-brochure`, `templateId` `secondary-brochure-tier-1|2|3`, `-multi-page`, `-dark` or `-light`.
+- **Listing Brochure** (the page you land on) — settings on the left, live pages on the right, as on the portal: design; *Add a listing* (search by reference or title, up to 30), the properties with their order, pictures and permit QR; the agent — *Me / Listing's agent / Colleague*, name editable to shorten it, job title fixed, headshot size; **Download PDF** (pages drawn at 2×). The agent comes from the demo employee list ("Me" is the first one; mobile, email and BRN are placeholders until the CRM provides them). Downloads are logged with `logGeneratedPost` — `tool` `secondary-brochure`, `templateId` `secondary-brochure-tier-1|2|3`, `-multi-page`, `-dark` or `-light`.
 - **Company Listings** — laid out like the portal's: stat cards that filter, search, List / Cards, and the **Listing details** pop-out. Tick listings and press **Brochure (n)**, or use the pop-out's *Brochure* button: they open in Listing Brochure.
 
 ## Multi-page: the price picks the template
 
-`tierOf(l)` in `types.ts` (brackets in `TIERS`). *Template* in a property's settings overrides it.
+`tierOf(l)` in `types.ts` (brackets in `TIERS`). It is automatic: the page has no tier choice and doesn't name the tier.
 
 | Tier | Price | Pages | From the approved PDF |
 | --- | --- | --- | --- |

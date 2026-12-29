@@ -134,17 +134,14 @@ export function defaultSlots(l: Listing, set: SlotSet): Slots {
   return SLOT_NAMES[set].map((_, k) => order[k % Math.max(order.length, 1)] ?? 0);
 }
 
-/** One property in a brochure: the listing, its picture picks per design, its permit QR, and the
- *  tier — null follows the price. */
-export type Item = { l: Listing; slots: Record<SlotSet, Slots>; qr: string | null; tier: Tier | null };
+/** One property in a brochure: the listing, its picture picks per design, and its permit QR. */
+export type Item = { l: Listing; slots: Record<SlotSet, Slots>; qr: string | null };
 
 export const newItem = (l: Listing): Item => ({
   l,
   slots: { one: defaultSlots(l, "one"), 1: defaultSlots(l, 1), 2: defaultSlots(l, 2), 3: defaultSlots(l, 3) },
   qr: l.permitQr,
-  tier: null,
 });
-export const itemTier = (x: Item): Tier => x.tier ?? tierOf(x.l);
 
 /** A4 at 150 dpi, and the same in PDF points. */
 export const PAGE = { w: 1240, h: 1754, ptW: 595.28, ptH: 841.89 } as const;

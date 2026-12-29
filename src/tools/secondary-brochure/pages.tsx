@@ -24,7 +24,7 @@ import { buildingLine, forLabel, keyFigures, offeringLabel } from "./format";
 import { Wordmark } from "./wordmark";
 import { SERVICES } from "./services";
 import { tierPages } from "./tiers";
-import { PAGE, SLOT_NAMES, itemTier, type Agent, type Design, type Item, type Layout, type Listing } from "./types";
+import { PAGE, SLOT_NAMES, tierOf, type Agent, type Design, type Item, type Layout, type Listing } from "./types";
 
 /** Module class names by their CSS name: c("m", "top"). */
 const c = (...names: string[]) => names.map((n) => s[n] ?? "").join(" ");
@@ -189,9 +189,8 @@ export function buildBrochure(layout: Layout, design: Design, input: BrochureInp
   const noQr = items.filter((x) => !x.qr).map((x) => x.l.ref);
   if (noQr.length) notes.push(`No permit QR: ${noQr.join(", ")}. Add it under the property’s pictures; without it the brochure prints with no QR.`);
   for (const x of items) {
-    const need = SLOT_NAMES[layout === "multi" ? itemTier(x) : "one"].length;
+    const need = SLOT_NAMES[layout === "multi" ? tierOf(x.l) : "one"].length;
     if (x.l.photos.length < need) notes.push(`${x.l.ref}: ${x.l.photos.length} pictures for ${need} places, so some repeat.`);
-    if (layout === "multi" && x.l.offering === "Rent" && !x.tier) notes.push(`${x.l.ref} is a rental: it uses Tier 1, as a year’s rent doesn’t say which bracket the property is in.`);
   }
   return { pages, notes };
 }

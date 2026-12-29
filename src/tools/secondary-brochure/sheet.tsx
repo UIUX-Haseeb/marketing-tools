@@ -19,7 +19,7 @@ import { agentFrom } from "./agent";
 import { buildingName, headline, money } from "./format";
 import { buildBrochure } from "./pages";
 import { LISTINGS } from "./real";
-import { DESIGNS, PAGE, itemTier, newItem, type Listing } from "./types";
+import { DESIGNS, PAGE, tierOf, newItem, type Listing } from "./types";
 
 const FONTS = [300, 400, 500]
   .map((w) => `@font-face{font-family:"Google Sans Flex";font-style:normal;font-weight:${w};font-display:block;src:url(/tools/secondary-brochure/fonts/GoogleSansFlex-${w}.woff2) format("woff2");}`)
@@ -52,8 +52,8 @@ export function TemplateSheet({ listing, design, layout, together }: { listing?:
   const rows =
     layout === "multi"
       ? (together ? [items] : items.map((x) => [x])).map((set) => {
-          const title = set.length > 1 ? `Multi-page brochure — ${set.length} properties` : `Tier ${itemTier(set[0])} — ${buildingName(set[0].l)}, ${set[0].l.community} · ${money(set[0].l)}`;
-          return { id: set.map((x) => x.l.ref).join(","), title, pages: buildBrochure("multi", "a", { items: set, agent }).pages.map((p, i) => ({ name: `${set.length > 1 ? "" : `Tier ${itemTier(set[0])} · `}${String(i + 1).padStart(2, "0")} · ${p.name}`, node: p.node })) };
+          const title = set.length > 1 ? `Multi-page brochure — ${set.length} properties` : `Tier ${tierOf(set[0].l)} — ${buildingName(set[0].l)}, ${set[0].l.community} · ${money(set[0].l)}`;
+          return { id: set.map((x) => x.l.ref).join(","), title, pages: buildBrochure("multi", "a", { items: set, agent }).pages.map((p, i) => ({ name: `${set.length > 1 ? "" : `Tier ${tierOf(set[0].l)} · `}${String(i + 1).padStart(2, "0")} · ${p.name}`, node: p.node })) };
         })
       : DESIGNS.filter((d) => !design || d.id === design).map((d) => ({
           id: d.id as string,
