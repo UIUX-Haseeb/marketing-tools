@@ -2,7 +2,7 @@
 
 A PDF brochure for one or several company listings, made from the listings' own fields and laid out like the portal's **Listing Brochure** page (portal.prov.ae › Marketing › Tools › Listing Brochure). Two layouts: **Multi-page**, for **one property**, whose template follows its price, and **One page**, a single A4 — or, for several properties, one page each and a last page with the agent.
 
-- **Listing Brochure** (the page you land on) — settings on the left, live pages on the right, as on the portal: design; *Add a listing* (search by reference or title, up to 30 in One page; in Multi-page a new pick replaces the listing), the properties with their order, pictures and permit QR; the agent — *Me / Listing's agent / Colleague*, name editable to shorten it, job title fixed, headshot size; **Download PDF** (pages drawn at 2×). The agent comes from the demo employee list ("Me" is the first one; mobile, email and BRN are placeholders until the CRM provides them). Downloads are logged with `logGeneratedPost` — `tool` `secondary-brochure`, `templateId` `secondary-brochure-tier-1|2|3`, `-dark` or `-light`.
+- **Listing Brochure** (the page you land on) — settings on the left, live pages on the right, one per row, as on the portal: design; *Add a listing* (search by reference or title, up to 30 in One page; in Multi-page a new pick replaces the listing), the properties with their order, pictures and permit QR; the agent — *Me / Listing's agent / Colleague*, name editable to shorten it, job title fixed, headshot size; **Download PDF** (pages drawn at 2×). The agent comes from the demo employee list ("Me" is the first one; mobile, email and BRN are placeholders until the CRM provides them). Downloads are logged with `logGeneratedPost` — `tool` `secondary-brochure`, `templateId` `secondary-brochure-tier-1|2|3`, `-dark` or `-light`.
 - **Company Listings** — laid out like the portal's: stat cards that filter, search, List / Cards, and the **Listing details** pop-out. Tick listings and press **Brochure (n)**, or use the pop-out's *Brochure* button: they open in Listing Brochure — several always as One page, leaving out Tier 3 listings with a message.
 
 ## Multi-page: the price picks the template
@@ -53,7 +53,7 @@ Fixed 1240 × 1754 (A4 at 150 dpi; drawn at 2×, so the PDF is 300 dpi), matched
 
 Tracked-caps labels must stay `nowrap`: a portal PDF once wrapped them.
 
-One listing → 1 page. **Several listings** → a page each, then a last page (`ClosingPage`): the *Ask us about* panel over the whole bridge photo, and the agent. The property pages drop both (`.many`) and use the room for taller pictures, the description (`clipParas`), features (`featureLines`) and the listing's own permit QR.
+One listing → 1 page. **Several listings** → a page each, then a last page (`ClosingPage`): the bridge photo edge to edge, fading into the page above and below, with *Ask us about* on its sky; the three services and the agent under it, on the page itself. The property pages drop both (`.many`) and use the room for taller pictures, the description (`clipParas`), features (`featureLines`) and the listing's own permit QR.
 
 ## Residential and commercial
 

@@ -128,7 +128,7 @@ const Legal = () => (
   </div>
 );
 
-/** The last page of a brochure with several properties: the panel and the agent, given a page of their own. */
+/** The last page of a brochure with several properties: the bridge photo edge to edge, the services and the agent. */
 function ClosingPage({ agent, design }: { agent: Agent; design: Design }) {
   return (
     <section className={c("page", design === "b" ? "light" : "dark", "closing")}>

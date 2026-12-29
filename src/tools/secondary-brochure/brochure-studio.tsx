@@ -313,7 +313,8 @@ export function BrochureStudio({ items, setItems, leftOut, layout, setLayout }: 
         <p className={cn("text-xs", soft)}>A PDF brochure made from the listing, with the agent’s details at the end.</p>
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
+      {/* Wider than the site's column, so each page can be read. Drop the lg:left / w / translate where the tool already has the full width. */}
+      <div className="relative grid items-start gap-4 lg:left-1/2 lg:w-[min(100vw-64px,1340px)] lg:-translate-x-1/2 lg:grid-cols-[340px_minmax(0,1fr)]">
         <aside className={cn(card, "p-5")}>
           <Section
             title="Design"
@@ -406,7 +407,7 @@ export function BrochureStudio({ items, setItems, leftOut, layout, setLayout }: 
         </aside>
 
         <div className={card}>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[rgba(20,28,48,0.12)] px-5 py-3">
+          <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-t-xl border-b border-[rgba(20,28,48,0.12)] bg-white px-5 py-3">
             <p className={cn("text-[13px]", soft)}>{items.length ? `${pages.length} ${pages.length === 1 ? "page" : "pages"} · A4 · ${PAGE.w} × ${PAGE.h}` : "Add a listing to start"}</p>
             <div className="flex items-center gap-3">
               {error && <span role="alert" className="text-xs text-destructive">{error}</span>}
@@ -423,10 +424,10 @@ export function BrochureStudio({ items, setItems, leftOut, layout, setLayout }: 
           </div>
           {items.length === 0 ? (
             <p className={cn("px-5 py-20 text-center text-sm", soft)}>
-              Pick listings on the left — {layout === "multi" ? "each gets its own pages, then the closing page with the agent." : "each gets its own page, with the agent on it."}
+              Pick a listing on the left to see its brochure here.
             </p>
           ) : (
-            <div className={cn("grid gap-4 p-5", pages.length > 1 ? "sm:grid-cols-2" : "mx-auto max-w-[680px]")}>
+            <div className={"mx-auto grid max-w-[960px] gap-8 p-5"}>
               {pages.map((p, i) => (
                 <figure key={p.key} className="space-y-1.5">
                   <Scaled className="rounded-md shadow-[0_1px_6px_rgba(20,28,48,0.18)]">{p.node}</Scaled>
