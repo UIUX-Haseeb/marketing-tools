@@ -54,6 +54,8 @@ export type Listing = {
    *  that list where a trace of it still shows. */
   cleanPhotos: string[];
   traces: number[];
+  /** Each picture's width as uploaded to the portal: the copies in `photos` can be larger, not sharper. */
+  photoWidths: number[];
   /** Each picture's width / height, and the listing's usual one (the median) — the brochure's
    *  photo cells take this shape so every picture is shown whole. */
   photoRatios: number[];
@@ -146,6 +148,18 @@ export function defaultSlots(l: Listing, set: SlotSet): Slots {
 
 /** One property in a brochure: the listing, its picture picks per design, and its permit QR. */
 export type Item = { l: Listing; slots: Record<SlotSet, Slots>; qr: string | null };
+
+/** Narrower than this, a picture looks blurry in the PDF and can be sharpened (`upscale/`). */
+export const SMALL = 1200;
+
+/** The property with one more picture, put in place `at` of the design in use. */
+export function addPhoto(x: Item, set: SlotSet, at: number, p: { url: string; w: number; h: number }): Item {
+  const n = x.l.photos.length;
+  const l: Listing = { ...x.l, photos: [...x.l.photos, p.url], cleanPhotos: [...x.l.cleanPhotos, p.url], photoRatios: [...x.l.photoRatios, p.w / p.h], photoWidths: [...x.l.photoWidths, p.w] };
+  // One more picture can open more places (Tier 3's last pair).
+  const fill = (s: SlotSet) => defaultSlots(l, s).map((v, k) => (s === set && k === at ? n : (x.slots[s][k] ?? v)));
+  return { ...x, l, slots: { one: fill("one"), 1: fill(1), 2: fill(2), 3: fill(3) } };
+}
 
 /** The property with the pictures the brochure should show: the logo taken off, or as on the portal. */
 export const withPhotos = (x: Item, clean: boolean): Item => (clean ? { ...x, l: { ...x.l, photos: x.l.cleanPhotos } } : x);

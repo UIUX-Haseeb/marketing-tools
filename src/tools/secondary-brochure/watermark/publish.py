@@ -32,7 +32,7 @@ if __name__=='__main__':
     with PP(8) as p:R=list(p.map(one,sorted(rep)))
     o={}
     for k,path,fl,d in R:
-        e=o.setdefault(k.split('/')[0],dict(photos=[],trace=[]));e['photos'].append(path)
+        e=o.setdefault(k.split('/')[0],dict(photos=[],trace=[],width=[]));e['photos'].append(path);e['width'].append((MATCH[k]['osize'] if MATCH[k]['orig'] else MATCH[k]['size'])[0])
         if fl:e['trace'].append(len(e['photos'])-1)
     json.dump(o,open(HERE+'../real/clean-photos.json','w'),indent=1)
     print(len(R),'flag',sum(x[2] for x in R),'fade',sum(x[3] for x in R),{k:(len(v['photos']),len(v['trace'])) for k,v in o.items()})

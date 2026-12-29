@@ -92,7 +92,7 @@ function completionOf(r: Raw) {
 }
 
 function toListing(r: Raw): Listing {
-  const clean = (CLEAN as Record<string, { photos: string[]; trace: number[] } | undefined>)[r.referenceNo];
+  const clean = (CLEAN as Record<string, { photos: string[]; trace: number[]; width: number[] } | undefined>)[r.referenceNo];
   const commercial = /commercial/i.test(r.offeringTypeName);
   const { intro, features, highlights, sections } = splitDescription(r.description ?? "");
   const area: Section | null = sections.length
@@ -131,6 +131,7 @@ function toListing(r: Raw): Listing {
     photos: r.photos.map((p) => `${folder}/${p}`),
     cleanPhotos: clean ? clean.photos.map((p) => `/tools/secondary-brochure/${p}`) : r.photos.map((p) => `${folder}/${p}`),
     traces: clean?.trace ?? [],
+    photoWidths: clean?.width ?? r.photos.map(() => 1800),
     photoRatios: r.photoRatios,
     photoRatio: r.photoRatio,
     floorplan: r.floorplan ? `${folder}/${r.floorplan}` : null,
@@ -147,4 +148,4 @@ function toListing(r: Raw): Listing {
 export const LISTINGS: Listing[] = (RAW as Raw[]).map(toListing);
 
 /** Each listing gets a demo agent (the portal's own are left out): its place in the list. */
-export const agentIndex = (l: Listing) => LISTINGS.indexOf(l);
+export const agentIndex = (l: Listing) => LISTINGS.findIndex((x) => x.id === l.id);

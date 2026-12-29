@@ -10,7 +10,7 @@
  * comes from the employee record: the name can be shortened, the job title can't be changed.
  * Download PDF draws the pages at 2× into one PDF.
  */
-import { useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { ArrowDown, ArrowUp, ChevronDown, Download, Heart, Loader2, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -25,7 +25,8 @@ import { headline, moneyShort } from "./format";
 import { buildBrochure } from "./pages";
 import { LISTINGS, agentIndex } from "./real";
 import { Scaled } from "./scaled";
-import { DESIGNS, LAYOUTS, PAGE, defaultSlots, layoutsOf, newItem, slotNames, tierOf, withPhotos, type Agent, type Design, type Item, type Layout, type Listing } from "./types";
+import { sharpen } from "./upscale";
+import { DESIGNS, LAYOUTS, PAGE, SMALL, addPhoto, defaultSlots, layoutsOf, newItem, slotNames, tierOf, withPhotos, type Agent, type Design, type Item, type Layout, type Listing } from "./types";
 
 const MAX = 30;
 const card = "rounded-xl bg-white shadow-[0_2px_12px_rgba(20,28,48,0.08)]";
@@ -161,6 +162,21 @@ function PropertyRow({ item, clean, layout, index, count, open, onToggle, onChan
   const names = slotNames(l, set);
   const [picked, setSlot] = useState(0);
   const slot = Math.min(picked, names.length - 1);
+  const tag = (i: number) => [clean && l.traces.includes(i) && "Trace", l.photoWidths[i] < SMALL && "Small"].filter(Boolean).join(" · ");
+  const [unread, setUnread] = useState(false);
+  const upload = async (f: File) => {
+    const url = URL.createObjectURL(f);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      setUnread(false);
+      onChange(addPhoto(item, set, slot, { url, w: img.naturalWidth, h: img.naturalHeight }));
+    } catch {
+      URL.revokeObjectURL(url);
+      setUnread(true);
+    }
+  };
   const setSlots = (next: number[]) => onChange({ ...item, slots: { ...item.slots, [set]: next } });
   return (
     <div className="rounded-xl border border-[rgba(20,28,48,0.16)]">
@@ -201,18 +217,34 @@ function PropertyRow({ item, clean, layout, index, count, open, onToggle, onChan
                 key={src}
                 type="button"
                 onClick={() => setSlots(slots.map((v, k) => (k === slot ? i : v)))}
-                aria-label={`Picture ${i + 1}${clean && l.traces.includes(i) ? ", trace of the logo" : ""}`}
+                aria-label={`Picture ${i + 1}${tag(i) && `, ${tag(i)}`}`}
                 aria-pressed={slots[slot] === i}
                 className={cn("relative aspect-[4/3] overflow-hidden rounded-md", slots[slot] === i ? "ring-2 ring-[#2f4960] ring-offset-1" : slots.includes(i) ? "" : "opacity-55 hover:opacity-100")}
               >
                 <img src={src} alt="" className="size-full object-cover" loading="lazy" />
-                {clean && l.traces.includes(i) && <span className="absolute inset-x-0 bottom-0 bg-[#2f4960]/85 text-center text-[10px] leading-4 text-white">Trace</span>}
+                {tag(i) && <span className="absolute inset-x-0 bottom-0 bg-[#2f4960]/85 text-center text-[10px] leading-4 text-white">{tag(i).split(" ")[0]}</span>}
               </button>
             ))}
           </div>
-          <button type="button" className="text-[13px] font-medium text-[#2f4960] hover:underline" onClick={() => setSlots(defaultSlots(l, set))}>
-            Reset pictures
-          </button>
+          <div className="flex items-center gap-4 text-[13px] font-medium text-[#2f4960]">
+            <label className="cursor-pointer rounded focus-within:ring-2 hover:underline">
+              Add photo
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) upload(f);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <button type="button" className="hover:underline" onClick={() => setSlots(defaultSlots(l, set))}>
+              Reset pictures
+            </button>
+          </div>
+          {unread && <p role="alert" className="text-xs text-destructive">That photo couldn’t be opened. Use a JPG or PNG.</p>}
           <div className="flex items-center gap-3 border-t border-[rgba(20,28,48,0.12)] pt-3 text-[13px]">
             {item.qr && <img src={item.qr} alt="Permit QR" className="size-11 rounded border bg-white object-contain p-0.5" />}
             <label className="inline-flex h-7 cursor-pointer items-center rounded-full border border-[rgba(20,28,48,0.35)] px-3 focus-within:ring-2 hover:bg-[#f7f5f1]">
@@ -262,15 +294,44 @@ export function BrochureStudio({ items, setItems, leftOut, layout, setLayout }: 
   const person = whose === "me" ? ME : whose === "colleague" ? EMPLOYEES.find((e) => e.id === colleague)! : items[0] ? EMPLOYEES[agentIndex(items[0].l) % EMPLOYEES.length] : ME;
   const name = short?.id === person.id ? short.name : person.fullName;
   const agent: Agent = useMemo(() => ({ ...agentFrom(person), name, zoom }), [person, name, zoom]);
+  /** Small pictures enlarged: the address of the sharp copy, or null when it couldn't be made. */
+  const [sharpOn, setSharpOn] = useState(false);
+  const [sharp, setSharp] = useState<Record<string, string | null>>({});
+  const small = useMemo(() => {
+    const used = items.flatMap((x) => {
+      const { photos, photoWidths } = withPhotos(x, clean).l;
+      return x.slots[layout === "multi" ? tierOf(x.l) : "one"].filter((i) => photoWidths[i] < SMALL).map((i) => [photos[i], photoWidths[i]] as const);
+    });
+    return [...new Map(used)];
+  }, [items, clean, layout]);
+  const waiting = sharpOn ? small.filter(([src]) => sharp[src] === undefined).length : 0;
+  const failed = sharpOn ? small.filter(([src]) => sharp[src] === null).length : 0;
+  useEffect(() => {
+    if (!sharpOn) return;
+    let gone = false;
+    for (const [src, width] of small)
+      sharpen(src, width).then(
+        (r) => !gone && setSharp((m) => (m[src] === r.url ? m : { ...m, [src]: r.url })),
+        () => !gone && setSharp((m) => ({ ...m, [src]: null })),
+      );
+    return () => {
+      gone = true;
+    };
+  }, [sharpOn, small]);
+
   const { pages, notes } = useMemo(() => {
-    const made = buildBrochure(layout, design, { items: items.map((x) => withPhotos(x, clean)), agent });
+    const shown = items.map((x) => {
+      const y = withPhotos(x, clean);
+      return sharpOn ? { ...y, l: { ...y.l, photos: y.l.photos.map((p) => sharp[p] ?? p) } } : y;
+    });
+    const made = buildBrochure(layout, design, { items: shown, agent });
     if (!clean) return made;
     const seen = items.flatMap(({ l, slots }) => {
       const n = new Set(slots[layout === "multi" ? tierOf(l) : "one"].filter((i) => l.traces.includes(i))).size;
       return n ? [`${l.ref}: ${n} ${n === 1 ? "picture still shows" : "pictures still show"} a trace of the logo. Pick others, or upload clean photos to the listing.`] : [];
     });
     return { ...made, notes: [...seen, ...made.notes] };
-  }, [layout, design, items, agent, clean]);
+  }, [layout, design, items, agent, clean, sharpOn, sharp]);
   const taken = useMemo(() => new Set(items.map((x) => x.l.id)), [items]);
 
   const update = (i: number, next: Item) => setItems(items.map((x, k) => (k === i ? next : x)));
@@ -378,6 +439,32 @@ export function BrochureStudio({ items, setItems, leftOut, layout, setLayout }: 
 {items.length > 0 && (
             <Section title="Photos" help={clean ? "The logo is taken off the photos. A trial: check them before sending." : "With the logo, as on the portal."}>
               <Pills label="Photos" options={[{ id: "clean", name: "No logo" }, { id: "portal", name: "As on portal" }]} value={clean ? "clean" : "portal"} onChange={(v) => setClean(v === "clean")} />
+              {small.length > 0 && (
+                <div className="space-y-1.5 pt-1">
+                  <p className="text-[13px]">
+                    Small photos · {small.length}
+                  </p>
+                  <Pills
+                    label="Small photos"
+                    options={[{ id: "off", name: "Original" }, { id: "on", name: "Sharpened" }]}
+                    value={sharpOn ? "on" : "off"}
+                    onChange={(v) => {
+                      setSharpOn(v === "on");
+                      // Failed ones get another try.
+                      setSharp((m) => Object.fromEntries(Object.entries(m).filter(([, url]) => url)));
+                    }}
+                  />
+                  <p role="status" className={cn("text-xs leading-[1.55]", soft)}>
+                    {!sharpOn
+                      ? "These may look blurry in the PDF. A larger original is best; if there isn’t one, use Sharpened."
+                      : waiting
+                        ? `Sharpening ${small.length - waiting + 1} of ${small.length}… About 5 seconds each, 20 or more on older computers.`
+                        : failed
+                          ? `${failed} of ${small.length} couldn’t be sharpened here and stay as they were.`
+                          : "Sharpened on this computer. Fine detail is estimated, so check the photos before sending."}
+                  </p>
+                </div>
+              )}
             </Section>
           )}
 
@@ -434,10 +521,10 @@ export function BrochureStudio({ items, setItems, leftOut, layout, setLayout }: 
               <button
                 type="button"
                 onClick={download}
-                disabled={!!busy || items.length === 0}
+                disabled={!!busy || waiting > 0 || items.length === 0}
                 className="inline-flex h-9 items-center gap-2 rounded-xl bg-[#2f4960] px-5 text-sm font-medium text-white hover:bg-[#2f4960]/90 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4"
               >
-                {busy ? <Loader2 className="animate-spin" /> : <Download />} {busy ?? "Download PDF"}
+                {busy || waiting ? <Loader2 className="animate-spin" /> : <Download />} {busy ?? (waiting ? "Sharpening…" : "Download PDF")}
               </button>
             </div>
           </div>

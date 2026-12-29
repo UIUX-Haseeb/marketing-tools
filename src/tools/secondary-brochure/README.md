@@ -43,6 +43,18 @@ The brief gave Tier 1 as *below 6M* and Tier 2 as *above 8M*; **6–8M stays in 
 
 Clean pictures: `public/tools/secondary-brochure/clean/<reference>/`.
 
+## Small photos: sharpening
+
+Pictures under 1200 px wide (`SMALL`) look blurry in the PDF, where a full-width one needs 2480 px. They say *Small* in the picker, and *Photos › Small photos* offers **Original** (the default) or **Sharpened**, for the pictures in use. Download PDF waits until they are done.
+
+- **How**: `upscale/` runs Real-ESRGAN (`realesr-general-x4v3`, BSD-3-Clause, licence next to the model) in a Web Worker with ONNX Runtime: 4× as large, then down to 2480 px at most. Pictures never leave the computer and nothing is charged. The first use loads the model (5 MB) and the runtime (24 MB).
+- **Time** per 800 px picture on an M-series Mac: about 4 s on the graphics card (WebGPU), about 19 s on the processor where the browser has no WebGPU. Results are kept until the page is closed.
+- **Limits**: it estimates fine detail and can't restore it. Clean 800 px pictures gain a lot; ones already over-sharpened, little. Small text and faces can come out wrong. A larger original is always better.
+- `photoWidths` holds each picture's width as uploaded, since the portal copies here were stretched to 1800 px.
+- **For the portal**: the folder works as it is (it needs `onnxruntime-web`, and cross-origin isolation to use several processor cores). Better: run the same model on the server at upload, after the logo is removed, and keep the result.
+
+*Add photo* in the picker puts a picture from the computer in the chosen place, for this brochure only.
+
 ## One page
 
 Fixed 1240 × 1754 (A4 at 150 dpi; drawn at 2×, so the PDF is 300 dpi), matched to the approved Illustrator template *1-page brand template, dark* (28 Dec 2026). For one property everything is on the one page. Top to bottom:
@@ -93,6 +105,7 @@ The pop-out and the list follow the same rule (no bed / bath boxes on commercial
 | `format.ts` | Price, sizes, headline, place lines, detail rows, text clipping |
 | `pages.tsx` + `brochure.module.css` | The one-page design, dark and light, + `buildBrochure()` for both layouts |
 | `tiers.tsx` + `tiers.module.css` | The multi-page templates |
+| `upscale/` | Sharpening small pictures: `sharpen()`, its worker, and the script that made the model file |
 | `watermark/` | The logo remover (Python, run by hand) and the logo shapes it uses |
 | `services.tsx` | The "Ask us about" services and icons |
 | `brochure-studio.tsx`, `scaled.tsx` | The Listing Brochure page; a page fitted to a box |
